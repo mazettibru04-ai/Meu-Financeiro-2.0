@@ -168,11 +168,14 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
 .user .u button:hover{color:var(--red)}
 @media(max-width:820px){.user{display:none}}
 
+.lang{display:flex;gap:4px}.lang button{padding:5px 11px;font-size:12px;font-weight:600;border-radius:8px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);cursor:pointer}.lang button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+.lang-top{display:none}
 /* RESPONSIVE */
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.two,.two2{grid-template-columns:1fr}}
 @media(max-width:820px){
   .sidebar{inset:auto 0 0 0;width:100%;flex-direction:row;padding:8px;border-right:none;border-top:1px solid var(--line)}
   .logo,.side-foot{display:none}
+  .lang-top{display:flex}
   .nav{flex-direction:row;width:100%;justify-content:space-around}
   .nav button{flex-direction:column;gap:2px;padding:8px 10px;font-size:11px;text-align:center}
   .main{margin-left:0;padding:20px 16px 100px}
@@ -185,6 +188,7 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
 <body>
 
 <div class="login"><div class="login-box">
+  <div class="lang" style="justify-content:center;margin-bottom:18px"><button type="button" data-lang="pt">PT</button><button type="button" data-lang="es">ES</button></div>
   <div class="big">💰</div><h1>Meu Financeiro</h1>
   <p>Entre para acessar suas finanças</p>
   <button class="btn" id="btn-google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
@@ -210,7 +214,7 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
     <button data-go="orcamento"><span class="ico">🎯</span>Limites</button>
   </nav>
   <div class="user" id="user-box"></div>
-  <div class="side-foot">Câmbio atual<b id="cambio-side">Carregando...</b></div>
+  <div class="side-foot"><div class="lang" style="margin-bottom:12px"><button type="button" data-lang="pt">PT</button><button type="button" data-lang="es">ES</button></div>Câmbio atual<b id="cambio-side">Carregando...</b></div>
 </aside>
 
 <main class="main">
@@ -220,6 +224,7 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
       <p id="page-sub">Visão geral das suas finanças</p>
     </div>
     <div class="tools">
+      <div class="lang lang-top"><button type="button" data-lang="pt">PT</button><button type="button" data-lang="es">ES</button></div>
       <div class="month">
         <button data-act="mes-prev" aria-label="Mês anterior">‹</button>
         <span id="mes-label"></span>
@@ -340,14 +345,131 @@ const TITLES = {
   propostas:["Propostas","Serviços vendidos e valores a receber"]
 };
 
+/* ---------- IDIOMA (PT-BR / ES) ---------- */
+const ES = {
+  /* login e menu */
+  "Entre para acessar suas finanças":"Entra para acceder a tus finanzas","Entrar com Google":"Entrar con Google","ou":"o",
+  "E-mail":"Correo electrónico","Senha":"Contraseña","Entrar com e-mail":"Entrar con correo","Criar conta nova":"Crear cuenta nueva",
+  "Dashboard":"Panel","Receitas":"Ingresos","Despesas":"Gastos","Fixas":"Fijos","Propostas":"Propuestas","Dívidas":"Deudas","Limites":"Límites",
+  "Câmbio atual":"Cambio actual","Carregando...":"Cargando...","Indisponível":"No disponible","Erro no câmbio":"Error en el cambio","Sair":"Salir",
+  /* títulos */
+  "Visão geral das suas finanças":"Visión general de tus finanzas","Tudo que entrou no mês":"Todo lo que entró en el mes","Tudo que saiu no mês":"Todo lo que salió en el mes",
+  "Despesas fixas":"Gastos fijos","Contas que se repetem todo mês":"Cuentas que se repiten cada mes","Acompanhe e quite suas dívidas":"Controla y salda tus deudas",
+  "Defina limites e controle seus gastos":"Define límites y controla tus gastos","Serviços vendidos e valores a receber":"Servicios vendidos e importes por cobrar",
+  "Mês anterior":"Mes anterior","Próximo mês":"Mes siguiente","+ Novo lançamento":"+ Nuevo movimiento",
+  /* dashboard */
+  "Saldo do mês":"Saldo del mes","Dívidas em aberto":"Deudas pendientes","Despesas fixas x variáveis":"Gastos fijos y variables","Ver fixas":"Ver fijos",
+  "A receber (propostas)":"Por cobrar (propuestas)","Ver propostas":"Ver propuestas","Receitas x Despesas (últimos 6 meses)":"Ingresos y gastos (últimos 6 meses)",
+  "Despesas por categoria":"Gastos por categoría","Sem despesas neste mês":"Sin gastos este mes","Últimos lançamentos":"Últimos movimientos",
+  "Limites do mês":"Límites del mes","Ver tudo":"Ver todo",
+  /* páginas */
+  "Receitas do mês":"Ingresos del mes","Total":"Total","+ Nova receita":"+ Nuevo ingreso","Data":"Fecha","Descrição":"Descripción","Categoria":"Categoría","Valor":"Importe","Convertido":"Convertido",
+  "Despesas do mês":"Gastos del mes","+ Despesa fixa":"+ Gasto fijo","+ Nova despesa":"+ Nuevo gasto","Ativas no mês":"Activos en el mes","+ Nova despesa fixa":"+ Nuevo gasto fijo",
+  "Lançadas sozinhas em todos os meses, a partir do mês de início. Editar muda todos os meses; Encerrar vale a partir do mês selecionado no topo.":"Se registran solas todos los meses desde el mes de inicio. Editar cambia todos los meses; Finalizar vale desde el mes seleccionado arriba.",
+  "Vence dia":"Vence el día","Desde":"Desde","Status":"Estado","Cliente / serviço":"Cliente / servicio","Tipo":"Tipo","Previsão":"Previsión","Recebido":"Cobrado","Falta":"Falta","+ Nova proposta":"+ Nueva propuesta",
+  "Suas dívidas":"Tus deudas","+ Nova dívida":"+ Nueva deuda","Limites de gastos por categoria":"Límites de gasto por categoría","Gasto no mês":"Gasto del mes",
+  /* categorias e tipos (o banco continua em português) */
+  "Salário":"Salario","Trabalho":"Trabajo","Freelance":"Freelance","Investimentos":"Inversiones","Outros":"Otros","Moradia":"Vivienda","Alimentação":"Alimentación","Transporte":"Transporte",
+  "Saúde":"Salud","Lazer":"Ocio","Educação":"Educación","Cartão":"Tarjeta","Site":"Sitio web","Sistema":"Sistema","Montagem de móveis":"Montaje de muebles",
+  /* modal */
+  "Cancelar":"Cancelar","Salvar":"Guardar","Erro ao salvar. Verifique a conexão e tente de novo.":"Error al guardar. Comprueba la conexión e inténtalo de nuevo.","Algo deu errado":"Algo salió mal",
+  "Sem acesso ao banco. Verifique as regras do Firestore.":"Sin acceso a la base de datos. Revisa las reglas de Firestore.","Preencha corretamente":"Rellena correctamente","Moeda":"Moneda","Sim":"Sí","Não":"No",
+  /* propostas */
+  "Editar proposta":"Editar propuesta","Nova proposta":"Nueva propuesta","Cliente":"Cliente","Ex: Willian":"Ej.: Willian","Serviço vendido":"Servicio vendido","Ex: Site de reformas":"Ej.: Web de reformas",
+  "Valor total":"Importe total","Previsão de pagamento":"Previsión de pago","Com data prevista":"Con fecha prevista","Sem data prevista (em aberto)":"Sin fecha prevista (abierta)",
+  "Data prevista (ignorada se for sem data)":"Fecha prevista (se ignora si no hay fecha)","Já recebido (total)":"Ya cobrado (total)","Já recebido (sinal)":"Ya cobrado (señal)",
+  "Lançar o sinal como receita?":"¿Registrar la señal como ingreso?","Confira cliente, valor e quanto já recebeu":"Revisa cliente, importe y cuánto has cobrado ya",
+  "Escolha a data prevista ou marque “Sem data prevista”":"Elige la fecha prevista o marca «Sin fecha prevista»","Proposta atualizada":"Propuesta actualizada","Proposta salva":"Propuesta guardada",
+  "Receber: {n}":"Cobrar: {n}","Registrar recebimento":"Registrar cobro","Valor recebido em {m} (faltam {f})":"Importe cobrado en {m} (faltan {f})","Data do recebimento":"Fecha del cobro",
+  "Lançar como receita?":"¿Registrar como ingreso?","Valor inválido (máximo: o que falta)":"Importe no válido (máximo: lo que falta)","Recebimento registrado":"Cobro registrado",
+  "Cancelada":"Cancelada","Quitada ✓":"Saldada ✓","⏳ Sem data prevista":"⏳ Sin fecha prevista","Vencida há {n}d · {d}":"Vencida hace {n}d · {d}","Hoje · {d}":"Hoy · {d}","Em {n}d · {d}":"En {n}d · {d}",
+  "{n} proposta em aberto · ≈ {v}":"{n} propuesta abierta · ≈ {v}","{n} propostas em aberto · ≈ {v}":"{n} propuestas abiertas · ≈ {v}",
+  "Nenhuma proposta em aberto.<br>Cadastre em <b>Propostas</b> quando vender um serviço.":"Ninguna propuesta abierta.<br>Regístrala en <b>Propuestas</b> cuando vendas un servicio.",
+  "A receber":"Por cobrar","Previsto em {m}":"Previsto en {m}","Atrasado":"Atrasado","Cobrar esses clientes":"Reclama a esos clientes","Nada atrasado 🎉":"Nada atrasado 🎉","Propostas em aberto":"Propuestas abiertas",
+  "Recebido nelas: {v}":"Cobrado en ellas: {v}"," · {n} sem data":" · {n} sin fecha","Em aberto":"Abiertas","Sem data":"Sin fecha","Quitadas":"Saldadas","Todas":"Todas",
+  "Receber":"Cobrar","Editar":"Editar","Reabrir":"Reabrir","Excluir":"Eliminar",
+  "Nenhuma proposta em aberto. Clique em “+ Nova proposta” quando vender um serviço.":"Ninguna propuesta abierta. Pulsa «+ Nueva propuesta» cuando vendas un servicio.",
+  "Nenhuma proposta sem data prevista.":"Ninguna propuesta sin fecha prevista.","Nada por aqui.":"Nada por aquí.",
+  "Cancelar esta proposta? Ela sai do total a receber, mas fica no histórico.":"¿Cancelar esta propuesta? Sale del total por cobrar, pero queda en el historial.",
+  "Proposta cancelada":"Propuesta cancelada","Proposta reaberta":"Propuesta reabierta","Excluir esta proposta? Receitas já lançadas dela não são apagadas.":"¿Eliminar esta propuesta? Los ingresos ya registrados no se borran.",
+  "Proposta excluída":"Propuesta eliminada",
+  /* fixas */
+  "Editar despesa fixa":"Editar gasto fijo","Nova despesa fixa":"Nuevo gasto fijo","Ex: Aluguel":"Ej.: Alquiler","Valor mensal":"Importe mensual","Dia de vencimento (1 a 31)":"Día de vencimiento (1 a 31)",
+  "Começa em":"Empieza en","Despesa fixa salva":"Gasto fijo guardado","🔁 Fixas ({p}%)":"🔁 Fijos ({p}%)","Variáveis ({p}%)":"Variables ({p}%)","Fixas na receita do mês":"Fijos sobre ingresos del mes","Receita do mês":"Ingresos del mes",
+  "Nenhuma despesa fixa ainda. Cadastre em <b>Fixas</b> ou marque uma despesa como fixa.":"Ningún gasto fijo todavía. Regístralo en <b>Fijos</b> o marca un gasto como fijo.",
+  "Encerrada em {m}":"Finalizado en {m}","Ativa":"Activo","Ainda não começou":"Aún no ha empezado","Reativar":"Reactivar","Encerrar":"Finalizar","Editar fixa":"Editar fijo","🔁 Fixa":"🔁 Fijo",
+  "Nenhuma despesa fixa. Clique em “+ Nova despesa fixa”.":"Ningún gasto fijo. Pulsa «+ Nuevo gasto fijo».",
+  "Encerrar \"{d}\" a partir de {m}? Os meses anteriores continuam com ela.":"¿Finalizar «{d}» desde {m}? Los meses anteriores la conservan.","Despesa fixa encerrada":"Gasto fijo finalizado","Despesa fixa reativada":"Gasto fijo reactivado",
+  "Excluir \"{d}\" de TODOS os meses? Não dá para desfazer. Para manter o histórico, use Encerrar.":"¿Eliminar «{d}» de TODOS los meses? No se puede deshacer. Para conservar el historial, usa Finalizar.","Despesa fixa excluída":"Gasto fijo eliminado",
+  /* lançamentos */
+  "Nova receita":"Nuevo ingreso","Editar receita":"Editar ingreso","Nova despesa":"Nuevo gasto","Editar despesa":"Editar gasto","Ex: Supermercado":"Ej.: Supermercado",
+  "Variável (só este lançamento)":"Variable (solo este movimiento)","Fixa (repete todo mês)":"Fijo (se repite cada mes)","Dia de vencimento (só se for fixa)":"Día de vencimiento (solo si es fijo)",
+  "Despesa fixa criada: repete todo mês":"Gasto fijo creado: se repite cada mes","Lançamento atualizado":"Movimiento actualizado","Lançamento salvo":"Movimiento guardado",
+  "Excluir este lançamento? Não dá para desfazer.":"¿Eliminar este movimiento? No se puede deshacer.","Lançamento excluído":"Movimiento eliminado",
+  "Sem descrição":"Sin descripción","Nenhum registro neste mês. Clique em “+ Novo” para adicionar.":"Ningún registro este mes. Pulsa «+ Nuevo» para añadir.","Nenhum lançamento neste mês":"Ningún movimiento este mes",
+  /* dívidas */
+  "Editar dívida":"Editar deuda","Nova dívida":"Nueva deuda","Ex: Cartão Nubank":"Ej.: Tarjeta Nubank","Já pago (ajuste manual, não entra no histórico)":"Ya pagado (ajuste manual, no entra en el historial)",
+  "Já pago até agora (na mesma moeda)":"Pagado hasta ahora (en la misma moneda)","Dívida salva":"Deuda guardada","Dívida":"Deuda","Pagar: {n}":"Pagar: {n}","Registrar pagamento":"Registrar pago",
+  "Valor pago em {m} (faltam {f})":"Importe pagado en {m} (faltan {f})","Data do pagamento":"Fecha del pago","Observação (opcional)":"Observación (opcional)","Ex: Pix, descontado do salário":"Ej.: Bizum, descontado del sueldo",
+  "Pagamento registrado":"Pago registrado","Histórico: {n}":"Historial: {n}","Pago":"Pagado","{p}% pago · {n} pagamento registrado":"{p}% pagado · {n} pago registrado","{p}% pago · {n} pagamentos registrados":"{p}% pagado · {n} pagos registrados",
+  "Pagamentos anteriores sem registro":"Pagos anteriores sin registrar","Valor lançado antes de existir o histórico":"Importe registrado antes de existir el historial",
+  "⚠ Os pagamentos listados somam {v} a mais que o “pago” (ajuste manual).":"⚠ Los pagos listados suman {v} más que lo «pagado» (ajuste manual).","Falta depois: {v}":"Falta después: {v}",
+  "Desfazer":"Deshacer","Nenhum pagamento registrado ainda.":"Ningún pago registrado todavía.","Fechar":"Cerrar","+ Registrar pagamento":"+ Registrar pago",
+  "Desfazer o pagamento de {v} ({d})? O valor volta para “falta pagar”.":"¿Deshacer el pago de {v} ({d})? El importe vuelve a «falta por pagar».","Pagamento desfeito":"Pago deshecho",
+  "{p}% pago":"{p}% pagado","Falta em {c}":"Falta en {c}","Pagar":"Pagar","Histórico":"Historial","Nenhuma dívida cadastrada 🎉":"Ninguna deuda registrada 🎉","Excluir esta dívida?":"¿Eliminar esta deuda?","Dívida excluída":"Deuda eliminada",
+  /* limites */
+  "Limite mensal: {c}":"Límite mensual: {c}","Limite em €":"Límite en €","Digite um valor válido":"Introduce un valor válido","Limite definido":"Límite definido","Limite removido":"Límite eliminado",
+  "sem limite":"sin límite","Alterar limite":"Cambiar límite","Definir limite":"Definir límite","Remover":"Quitar","Nenhum limite definido ainda.<br>Vá em Limites para criar.":"Ningún límite definido todavía.<br>Ve a Límites para crear uno.",
+  /* login: erros */
+  "Este site ainda não está autorizado. No Firebase: Authentication → Configurações → Domínios autorizados → adicione mazettibru04-ai.github.io":"Este sitio aún no está autorizado. En Firebase: Authentication → Configuración → Dominios autorizados → añade mazettibru04-ai.github.io",
+  "Login com Google não está ativado. No Firebase: Authentication → Método de login → Google → Ativar":"El acceso con Google no está activado. En Firebase: Authentication → Método de acceso → Google → Activar",
+  "Login cancelado. Tente de novo.":"Inicio de sesión cancelado. Inténtalo de nuevo.","E-mail ou senha incorretos.":"Correo o contraseña incorrectos.","E-mail inválido.":"Correo no válido.","Conta não encontrada.":"Cuenta no encontrada.",
+  "Este e-mail já tem conta. Use Entrar.":"Este correo ya tiene cuenta. Usa Entrar.","Senha fraca: use pelo menos 6 caracteres.":"Contraseña débil: usa al menos 6 caracteres.",
+  "Muitas tentativas. Aguarde um pouco e tente de novo.":"Demasiados intentos. Espera un poco e inténtalo de nuevo.","Erro ao entrar: {c}":"Error al entrar: {c}","Erro: {c}":"Error: {c}",
+  "Preencha e-mail e senha para criar a conta.":"Rellena correo y contraseña para crear la cuenta."
+};
+let LANG = (()=>{ try{ const s=localStorage.getItem("mf-lang"); if(s==="pt"||s==="es") return s; }catch(e){} return (navigator.language||"pt").toLowerCase().startsWith("es")?"es":"pt"; })();
+const T = (k,v)=>{ let s = (LANG==="es" && ES[k]!=null) ? ES[k] : k; if(v) s=s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!=null?v[n]:m); return s; };
+const catL = c => T(c||"Outros");
+const LOC = () => LANG==="es" ? "es-ES" : "pt-BR";
+const ORIG = new WeakMap();
+const SKIP_I18N = "script,style,#overlay,#toast,#recent,#fix-box,#prop-box,#prop-kpis,#prop-filtro,#tb-receitas,#tb-despesas,#tb-fixas,#tb-propostas,#lista-dividas,#orc-list,#dash-bud,#user-box,#page-title,#page-sub,#mes-label,#cambio-side";
+function applyStatic(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), nodes=[];
+  while(w.nextNode()) nodes.push(w.currentNode);
+  for(const n of nodes){
+    if(!n.parentElement || n.parentElement.closest(SKIP_I18N)) continue;
+    const raw = ORIG.has(n) ? ORIG.get(n) : n.nodeValue; ORIG.set(n,raw);
+    const k = raw.trim(); if(!k) continue;
+    const v = LANG==="es" ? ES[k] : null;
+    n.nodeValue = v ? raw.replace(k,()=>v) : raw;
+  }
+  document.querySelectorAll("[placeholder],[aria-label]").forEach(el=>{
+    for(const a of ["placeholder","aria-label"]){
+      if(!el.hasAttribute(a)) continue;
+      const key=a==="placeholder"?"oPh":"oAria"; if(!(key in el.dataset)) el.dataset[key]=el.getAttribute(a);
+      const raw=el.dataset[key]; el.setAttribute(a, LANG==="es" && ES[raw] ? ES[raw] : raw);
+    }
+  });
+}
+function aplicarIdioma(){
+  document.documentElement.lang = LANG==="es" ? "es" : "pt-BR";
+  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));
+  applyStatic(); render();
+}
+function setLang(l){
+  LANG=l; try{ localStorage.setItem("mf-lang",l); }catch(e){}
+  $("#login-err").textContent=""; aplicarIdioma();
+}
+
 /* ---------- ESTADO ---------- */
-const S = { uid:null, taxa:0, receitas:[], despesas:[], fixas:[], propostas:[], filtroProp:"abertas", histId:null, dividas:[], orcamentos:[], mes: new Date().toISOString().slice(0,7), page:"dashboard" };
+const S = { cambio:"load", user:null, uid:null, taxa:0, receitas:[], despesas:[], fixas:[], propostas:[], filtroProp:"abertas", histId:null, dividas:[], orcamentos:[], mes: new Date().toISOString().slice(0,7), page:"dashboard" };
 let chBar=null, chPie=null;
 
 /* ---------- HELPERS ---------- */
 const $ = (s,r=document)=>r.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const EUR = v => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"EUR"}).format(v||0);
+const EUR = v => new Intl.NumberFormat(LOC(),{style:"currency",currency:"EUR",useGrouping:"always"}).format(v||0);
 const BRL = v => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v||0);
 const brl = v => S.taxa ? BRL(v*S.taxa) : "—";
 const moedaDe = (x,pad="EUR") => x.moeda==="BRL"||x.moeda==="EUR" ? x.moeda : pad;
@@ -361,13 +483,13 @@ const sum = a => a.reduce((t,x)=>t+emEUR(x),0);
 const dataDe = x => x.data || x.date || (x.criadoEm ? new Date(x.criadoEm).toISOString().slice(0,10) : "");
 const doMes = (arr,m=S.mes) => arr.filter(x=>dataDe(x).startsWith(m));
 const fmtData = d => d ? d.split("-").reverse().join("/") : "";
-const mesLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); };
-const mesShort = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString("pt-BR",{month:"short"}).replace(".",""); };
+const mesLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString(LOC(),{month:"long",year:"numeric"}); };
+const mesShort = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString(LOC(),{month:"short"}).replace(".",""); };
 const shiftMes = (m,d) => { const [y,mo]=m.split("-").map(Number); const dt=new Date(y,mo-1+d,1); return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0"); };
 const hoje = () => new Date().toISOString().slice(0,10);
 
 function toast(msg,err=false){
-  const t=$("#toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+  const t=$("#toast"); t.textContent=T(msg); t.className="toast show"+(err?" err":"");
   clearTimeout(toast.t); toast.t=setTimeout(()=>t.className="toast",2800);
 }
 
@@ -376,23 +498,22 @@ async function pegarCambio(){
   try{
     const r = await fetch("https://api.exchangerate-api.com/v4/latest/EUR");
     const d = await r.json();
-    S.taxa = d?.rates?.BRL ?? 0;
-    $("#cambio-side").textContent = S.taxa ? `€1 = R$ ${S.taxa.toFixed(2)}` : "Indisponível";
-  }catch(e){ console.error(e); $("#cambio-side").textContent="Erro no câmbio"; }
+    S.taxa = d?.rates?.BRL ?? 0; S.cambio="ok";
+  }catch(e){ console.error(e); S.cambio="err"; }
   render();
 }
 
 /* ---------- MODAL GENÉRICO ---------- */
 function openModal({title,fields,submit="Salvar",onSubmit}){
   S.histId=null; $("#overlay .modal").classList.remove("wide");
-  $("#m-title").textContent = title;
+  $("#m-title").textContent = T(title);
   const f = $("#m-form");
   f.innerHTML = fields.map(x=>{
     const input = x.type==="select"
-      ? `<select name="${x.name}">${x.options.map(o=>`<option ${o===x.value?"selected":""}>${esc(o)}</option>`).join("")}</select>`
-      : `<input name="${x.name}" type="${x.type||"text"}" ${x.step?`step="${x.step}"`:""} value="${esc(x.value??"")}" placeholder="${esc(x.placeholder||"")}" ${x.required===false?"":"required"}>`;
-    return `<div class="field"><label>${esc(x.label)}</label>${input}</div>`;
-  }).join("") + `<div class="modal-actions"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${esc(submit)}</button></div>`;
+      ? `<select name="${x.name}">${x.options.map(o=>`<option value="${esc(o)}" ${o===x.value?"selected":""}>${esc(T(o))}</option>`).join("")}</select>`
+      : `<input name="${x.name}" type="${x.type||"text"}" ${x.step?`step="${x.step}"`:""} value="${esc(x.value??"")}" placeholder="${esc(T(x.placeholder||""))}" ${x.required===false?"":"required"}>`;
+    return `<div class="field"><label>${esc(T(x.label))}</label>${input}</div>`;
+  }).join("") + `<div class="modal-actions"><button type="button" class="btn" data-act="fechar">${T("Cancelar")}</button><button class="btn primary">${esc(T(submit))}</button></div>`;
   f.onsubmit = async e=>{
     e.preventDefault();
     const data = Object.fromEntries(new FormData(f));
@@ -418,13 +539,13 @@ const propAberta = p => !p.cancelada && faltaDe(p)>0.004;
 const diasAte = d => d ? Math.round((new Date(d+"T00:00:00")-new Date(hoje()+"T00:00:00"))/86400000) : null;
 const recDeProposta = (p,id,valor,data) => ({desc:p.cliente+(p.desc?" - "+p.desc:""),val:valor,moeda:moedaDe(p),categoria:"Freelance",data,criadoEm:Date.now(),propostaId:id});
 function badgePrev(p){
-  if(p.cancelada) return '<span class="tag off">Cancelada</span>';
-  if(!propAberta(p)) return '<span class="tag on">Quitada ✓</span>';
-  if(!p.previsao) return '<span class="tag">⏳ Sem data prevista</span>';
+  if(p.cancelada) return `<span class="tag off">${T("Cancelada")}</span>`;
+  if(!propAberta(p)) return `<span class="tag on">${T("Quitada ✓")}</span>`;
+  if(!p.previsao) return `<span class="tag">${T("⏳ Sem data prevista")}</span>`;
   const n=diasAte(p.previsao), d=fmtData(p.previsao);
-  if(n<0) return `<span class="tag off">Vencida há ${-n}d · ${d}</span>`;
-  if(n===0) return `<span class="tag warn">Hoje · ${d}</span>`;
-  if(n<=7) return `<span class="tag warn">Em ${n}d · ${d}</span>`;
+  if(n<0) return `<span class="tag off">${T("Vencida há {n}d · {d}",{n:-n,d})}</span>`;
+  if(n===0) return `<span class="tag warn">${T("Hoje · {d}",{d})}</span>`;
+  if(n<=7) return `<span class="tag warn">${T("Em {n}d · {d}",{n,d})}</span>`;
   return `<span class="tag">${d}</span>`;
 }
 function formProposta(item){
@@ -457,9 +578,9 @@ function formProposta(item){
 function formReceber(p){
   const falta=faltaDe(p), m=moedaDe(p);
   openModal({
-    title:"Receber: "+p.cliente, submit:"Registrar recebimento",
+    title:T("Receber: {n}",{n:p.cliente}), submit:"Registrar recebimento",
     fields:[
-      {name:"v",label:`Valor recebido em ${m} (faltam ${fmtM(falta,m)})`,type:"number",step:"0.01",value:falta.toFixed(2)},
+      {name:"v",label:T("Valor recebido em {m} (faltam {f})",{m,f:fmtM(falta,m)}),type:"number",step:"0.01",value:falta.toFixed(2)},
       {name:"data",label:"Data do recebimento",type:"date",value:hoje()},
       {name:"lancar",label:"Lançar como receita?",type:"select",options:["Sim","Não"],value:"Sim"}
     ],
@@ -547,9 +668,9 @@ function formDivida(item){
 function formPagar(item,voltarHist=false){
   const falta=Math.max(0,(Number(item.valorOriginal)||0)-(Number(item.pago)||0)), m=moedaDe(item,"BRL");
   openModal({
-    title:"Pagar: "+item.desc, submit:"Registrar pagamento",
+    title:T("Pagar: {n}",{n:item.desc}), submit:"Registrar pagamento",
     fields:[
-      {name:"v",label:`Valor pago em ${m} (faltam ${fmtM(falta,m)})`,type:"number",step:"0.01",value:falta.toFixed(2)},
+      {name:"v",label:T("Valor pago em {m} (faltam {f})",{m,f:fmtM(falta,m)}),type:"number",step:"0.01",value:falta.toFixed(2)},
       {name:"data",label:"Data do pagamento",type:"date",value:hoje()},
       {name:"obs",label:"Observação (opcional)",value:"",placeholder:"Ex: Pix, descontado do salário",required:false}
     ],
@@ -577,32 +698,32 @@ function renderHistorico(){
   cron.forEach(e=>{ acum+=e.valor; e.falta=Math.max(0,total-acum); });
   const lista=[...cron].reverse();
   $("#overlay .modal").classList.add("wide");
-  $("#m-title").textContent="Histórico: "+(d.desc||"Dívida");
+  $("#m-title").textContent=T("Histórico: {n}",{n:d.desc||T("Dívida")});
   const f=$("#m-form"); f.onsubmit=e=>e.preventDefault();
   f.innerHTML=`
     <div class="split" style="margin-top:0">
-      <div>Total<b>${fmtM(total,m)}</b></div><div>Pago<b style="color:var(--green)">${fmtM(pago,m)}</b></div><div>Falta<b style="color:var(--amber)">${fmtM(falta,m)}</b></div>
+      <div>${T("Total")}<b>${fmtM(total,m)}</b></div><div>${T("Pago")}<b style="color:var(--green)">${fmtM(pago,m)}</b></div><div>${T("Falta")}<b style="color:var(--amber)">${fmtM(falta,m)}</b></div>
     </div>
     <div class="bar ${falta<=0?"ok":""}" style="margin:14px 0 4px"><div style="width:${pct}%"></div></div>
-    <div class="sub-line" style="margin-bottom:10px">${pct.toFixed(1)}% pago · ${hist.length} pagamento${hist.length===1?"":"s"} registrado${hist.length===1?"":"s"}</div>
-    ${semReg>0.005?`<div class="row-item hist-row"><div class="avatar in">📦</div><div class="info"><b>Pagamentos anteriores sem registro</b><small>Valor lançado antes de existir o histórico</small></div><div class="right"><div class="amt in">${fmtM(semReg,m)}</div></div></div>`:""}
-    ${semReg<-0.005?`<div class="sub-line" style="color:var(--amber);margin-bottom:8px">⚠ Os pagamentos listados somam ${fmtM(-semReg,m)} a mais que o “pago” (ajuste manual).</div>`:""}
+    <div class="sub-line" style="margin-bottom:10px">${T(hist.length===1?"{p}% pago · {n} pagamento registrado":"{p}% pago · {n} pagamentos registrados",{p:pct.toFixed(1),n:hist.length})}</div>
+    ${semReg>0.005?`<div class="row-item hist-row"><div class="avatar in">📦</div><div class="info"><b>${T("Pagamentos anteriores sem registro")}</b><small>${T("Valor lançado antes de existir o histórico")}</small></div><div class="right"><div class="amt in">${fmtM(semReg,m)}</div></div></div>`:""}
+    ${semReg<-0.005?`<div class="sub-line" style="color:var(--amber);margin-bottom:8px">${T("⚠ Os pagamentos listados somam {v} a mais que o “pago” (ajuste manual).",{v:fmtM(-semReg,m)})}</div>`:""}
     ${lista.length?lista.map(e=>`
       <div class="row-item hist-row">
         <div class="avatar in">✅</div>
-        <div class="info"><b>${fmtData(e.dt)||"Sem data"}${e.time?" · "+esc(e.time.slice(0,5)):""}</b>
-          <small>${e.obs?esc(e.obs)+" · ":""}Falta depois: ${fmtM(e.falta,m)}</small></div>
+        <div class="info"><b>${fmtData(e.dt)||T("Sem data")}${e.time?" · "+esc(e.time.slice(0,5)):""}</b>
+          <small>${e.obs?esc(e.obs)+" · ":""}${T("Falta depois: {v}",{v:fmtM(e.falta,m)})}</small></div>
         <div class="right"><div class="amt in">${fmtM(e.valor,m)}</div><small>${conv(d,e.valor,"BRL")}</small>
-          <button type="button" class="btn sm danger" style="margin-top:4px" data-act="desfazer-pgto" data-id="${d.id}" data-i="${e.i}">Desfazer</button></div>
-      </div>`).join(""):`<div class="empty">Nenhum pagamento registrado ainda.</div>`}
-    <div class="modal-actions"><button type="button" class="btn" data-act="fechar">Fechar</button>
-      ${falta>0?`<button type="button" class="btn primary" data-act="pagar-hist" data-id="${d.id}">+ Registrar pagamento</button>`:""}</div>`;
+          <button type="button" class="btn sm danger" style="margin-top:4px" data-act="desfazer-pgto" data-id="${d.id}" data-i="${e.i}">${T("Desfazer")}</button></div>
+      </div>`).join(""):`<div class="empty">${T("Nenhum pagamento registrado ainda.")}</div>`}
+    <div class="modal-actions"><button type="button" class="btn" data-act="fechar">${T("Fechar")}</button>
+      ${falta>0?`<button type="button" class="btn primary" data-act="pagar-hist" data-id="${d.id}">${T("+ Registrar pagamento")}</button>`:""}</div>`;
   $("#overlay").classList.add("show");
 }
 function formLimite(cat){
   const atual = S.orcamentos.find(o=>o.id===cat);
   openModal({
-    title:"Limite mensal: "+cat,
+    title:T("Limite mensal: {c}",{c:catL(cat)}),
     fields:[{name:"limite",label:"Limite em €",type:"number",step:"0.01",value:atual?.limite}],
     onSubmit: async d=>{
       const limite=Number(d.limite);
@@ -621,6 +742,7 @@ function novoRapido(){
 }
 
 document.addEventListener("click", async e=>{
+  const lg = e.target.closest("[data-lang]"); if(lg){ setLang(lg.dataset.lang); return; }
   const go = e.target.closest("[data-go]");
   if(go){ S.page=go.dataset.go; render(); window.scrollTo(0,0); return; }
   const b = e.target.closest("[data-act]");
@@ -638,13 +760,13 @@ document.addEventListener("click", async e=>{
       case "add-despesa": formLancamento("despesa"); break;
       case "edit": formLancamento(tipo, find(tipo==="receita"?S.receitas:S.despesas)); break;
       case "del":
-        if(confirm("Excluir este lançamento? Não dá para desfazer.")){ await deleteDoc(dref(COL[tipo],id)); toast("Lançamento excluído"); }
+        if(confirm(T("Excluir este lançamento? Não dá para desfazer."))){ await deleteDoc(dref(COL[tipo],id)); toast("Lançamento excluído"); }
         break;
       case "historico": abrirHistorico(id); break;
       case "pagar-hist": formPagar(S.dividas.find(x=>x.id===id),true); break;
       case "desfazer-pgto": {
         const dv=S.dividas.find(x=>x.id===id), arr=histDe(dv||{}), i=Number(b.dataset.i), e=arr[i];
-        if(dv && e && confirm(`Desfazer o pagamento de ${fmtM(Number(e.valor)||0,moedaDe(dv,"BRL"))} (${fmtData(dataPg(e))})? O valor volta para "falta pagar".`)){
+        if(dv && e && confirm(T("Desfazer o pagamento de {v} ({d})? O valor volta para “falta pagar”.",{v:fmtM(Number(e.valor)||0,moedaDe(dv,"BRL")),d:fmtData(dataPg(e))}))){
           await updateDoc(dref("dividas",id),{pagamentosHistorico:arr.filter((_,k)=>k!==i),pago:Math.max(0,arred((Number(dv.pago)||0)-(Number(e.valor)||0)))});
           toast("Pagamento desfeito");
         }
@@ -654,24 +776,24 @@ document.addEventListener("click", async e=>{
       case "receber": formReceber(S.propostas.find(x=>x.id===id)); break;
       case "filtro-prop": S.filtroProp=b.dataset.f; render(); break;
       case "canc-proposta":
-        if(confirm("Cancelar esta proposta? Ela sai do total a receber, mas fica no histórico.")){ await updateDoc(dref("propostas",id),{cancelada:true}); toast("Proposta cancelada"); }
+        if(confirm(T("Cancelar esta proposta? Ela sai do total a receber, mas fica no histórico."))){ await updateDoc(dref("propostas",id),{cancelada:true}); toast("Proposta cancelada"); }
         break;
       case "reabrir-proposta": await updateDoc(dref("propostas",id),{cancelada:false}); toast("Proposta reaberta"); break;
       case "del-proposta":
-        if(confirm("Excluir esta proposta? Receitas já lançadas dela não são apagadas.")){ await deleteDoc(dref("propostas",id)); toast("Proposta excluída"); }
+        if(confirm(T("Excluir esta proposta? Receitas já lançadas dela não são apagadas."))){ await deleteDoc(dref("propostas",id)); toast("Proposta excluída"); }
         break;
       case "add-fixa": formFixa(); break;
       case "edit-fixa": formFixa(S.fixas.find(x=>x.id===id)); break;
       case "enc-fixa": {
         const f=S.fixas.find(x=>x.id===id);
-        if(f && confirm(`Encerrar "${f.desc}" a partir de ${mesLabel(S.mes)}? Os meses anteriores continuam com ela.`)){
+        if(f && confirm(T("Encerrar \"{d}\" a partir de {m}? Os meses anteriores continuam com ela.",{d:f.desc,m:mesLabel(S.mes)}))){
           await updateDoc(dref("fixas",id),{fim:shiftMes(S.mes,-1)}); toast("Despesa fixa encerrada");
         }
         break; }
       case "reativar-fixa": await updateDoc(dref("fixas",id),{fim:null}); toast("Despesa fixa reativada"); break;
       case "del-fixa": {
         const f=S.fixas.find(x=>x.id===id);
-        if(f && confirm(`Excluir "${f.desc}" de TODOS os meses? Não dá para desfazer. Para manter o histórico, use Encerrar.`)){
+        if(f && confirm(T("Excluir \"{d}\" de TODOS os meses? Não dá para desfazer. Para manter o histórico, use Encerrar.",{d:f.desc}))){
           await deleteDoc(dref("fixas",id)); toast("Despesa fixa excluída");
         }
         break; }
@@ -679,7 +801,7 @@ document.addEventListener("click", async e=>{
       case "edit-divida": formDivida(find(S.dividas)); break;
       case "pagar": formPagar(find(S.dividas)); break;
       case "del-divida":
-        if(confirm("Excluir esta dívida?")){ await deleteDoc(dref("dividas",id)); toast("Dívida excluída"); }
+        if(confirm(T("Excluir esta dívida?"))){ await deleteDoc(dref("dividas",id)); toast("Dívida excluída"); }
         break;
       case "limite": formLimite(cat); break;
       case "del-limite": await deleteDoc(dref("orcamentos",cat)); toast("Limite removido"); break;
@@ -692,8 +814,10 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
 function render(){
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id==="sec-"+S.page));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===S.page));
-  $("#page-title").textContent=TITLES[S.page][0];
-  $("#page-sub").textContent=TITLES[S.page][1];
+  $("#page-title").textContent=T(TITLES[S.page][0]);
+  $("#page-sub").textContent=T(TITLES[S.page][1]);
+  $("#cambio-side").textContent = S.cambio==="load" ? T("Carregando...") : S.cambio==="err" ? T("Erro no câmbio") : S.taxa ? `€1 = R$ ${S.taxa.toFixed(2)}` : T("Indisponível");
+  if(S.user) mostrarUsuario(S.user);
   $("#mes-label").textContent=mesLabel(S.mes);
   renderKPIs(); renderFixasCard(); renderCharts(); renderRecent(); renderTabela("receita"); renderTabela("despesa"); renderFixasPage(); renderPropostas(); renderPropCard();
   renderDividas(); renderOrcamento();
@@ -717,17 +841,17 @@ function renderCharts(){
   chBar?.destroy();
   chBar=new Chart($("#ch-bar"),{type:"bar",
     data:{labels:meses.map(mesShort),datasets:[
-      {label:"Receitas",data:rec,backgroundColor:"#22d3a0",borderRadius:6},
-      {label:"Despesas",data:des,backgroundColor:"#8a05be",borderRadius:6}]},
+      {label:T("Receitas"),data:rec,backgroundColor:"#22d3a0",borderRadius:6},
+      {label:T("Despesas"),data:des,backgroundColor:"#8a05be",borderRadius:6}]},
     options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},
       scales:{x:{grid:{display:false}},y:{grid:{color:"#262638"},beginAtZero:true}}}});
   const porCat={}; despMes().forEach(x=>{const c=x.categoria||"Outros"; porCat[c]=(porCat[c]||0)+emEUR(x);});
-  const labels=Object.keys(porCat);
+  const keys=Object.keys(porCat), labels=keys.map(catL);
   $("#pie-empty").style.display=labels.length?"none":"block";
   $("#ch-pie").style.display=labels.length?"block":"none";
   chPie?.destroy(); chPie=null;
   if(labels.length) chPie=new Chart($("#ch-pie"),{type:"doughnut",
-    data:{labels,datasets:[{data:labels.map(l=>porCat[l]),backgroundColor:COLORS,borderColor:"#13131f",borderWidth:3}]},
+    data:{labels,datasets:[{data:keys.map(l=>porCat[l]),backgroundColor:COLORS,borderColor:"#13131f",borderWidth:3}]},
     options:{maintainAspectRatio:false,cutout:"68%",plugins:{legend:{position:"bottom"}}}});
 }
 
@@ -737,9 +861,9 @@ function renderRecent(){
   $("#recent").innerHTML = all.length ? all.map(x=>`
     <div class="row-item">
       <div class="avatar ${x.t}">${ICON[x.categoria]||"📦"}</div>
-      <div class="info"><b>${esc(x.desc||"Sem descrição")}</b><small>${esc(x.categoria||"Outros")} · ${fmtData(dataDe(x))}</small></div>
+      <div class="info"><b>${esc(x.desc||T("Sem descrição"))}</b><small>${esc(catL(x.categoria))} · ${fmtData(dataDe(x))}</small></div>
       <div class="amt ${x.t}">${x.t==="in"?"+":"−"} ${fmtM(Number(x.val)||0,moedaDe(x))}</div>
-    </div>`).join("") : `<div class="empty">Nenhum lançamento neste mês</div>`;
+    </div>`).join("") : `<div class="empty">${T("Nenhum lançamento neste mês")}</div>`;
 }
 
 function renderTabela(tipo){
@@ -749,17 +873,17 @@ function renderTabela(tipo){
   tb.innerHTML = arr.length ? arr.map(x=>`
     <tr>
       <td>${fmtData(dataDe(x))}</td>
-      <td><b>${esc(x.desc||"Sem descrição")}</b>${x.fixa?' <span class="tag fx">🔁 Fixa</span>':""}</td>
-      <td><span class="tag">${ICON[x.categoria]||"📦"} ${esc(x.categoria||"Outros")}</span></td>
+      <td><b>${esc(x.desc||T("Sem descrição"))}</b>${x.fixa?` <span class="tag fx">${T("🔁 Fixa")}</span>`:""}</td>
+      <td><span class="tag">${ICON[x.categoria]||"📦"} ${esc(catL(x.categoria))}</span></td>
       <td class="amt ${tipo==="receita"?"in":"out"}">${fmtM(Number(x.val)||0,moedaDe(x))}</td>
       <td style="color:var(--muted)">${conv(x,Number(x.val)||0)}</td>
       <td><div class="actions">
-        ${x.fixa?`<button class="btn sm" data-act="edit-fixa" data-id="${x.fixaId}">Editar fixa</button>
-        <button class="btn sm danger" data-act="enc-fixa" data-id="${x.fixaId}">Encerrar</button>`
-        :`<button class="btn sm" data-act="edit" data-tipo="${tipo}" data-id="${x.id}">Editar</button>
-        <button class="btn sm danger" data-act="del" data-tipo="${tipo}" data-id="${x.id}">Excluir</button>`}
+        ${x.fixa?`<button class="btn sm" data-act="edit-fixa" data-id="${x.fixaId}">${T("Editar fixa")}</button>
+        <button class="btn sm danger" data-act="enc-fixa" data-id="${x.fixaId}">${T("Encerrar")}</button>`
+        :`<button class="btn sm" data-act="edit" data-tipo="${tipo}" data-id="${x.id}">${T("Editar")}</button>
+        <button class="btn sm danger" data-act="del" data-tipo="${tipo}" data-id="${x.id}">${T("Excluir")}</button>`}
       </div></td>
-    </tr>`).join("") : `<tr><td colspan="6"><div class="empty">Nenhum registro neste mês. Clique em “+ Novo” para adicionar.</div></td></tr>`;
+    </tr>`).join("") : `<tr><td colspan="6"><div class="empty">${T("Nenhum registro neste mês. Clique em “+ Novo” para adicionar.")}</div></td></tr>`;
 }
 
 const porPrevisao = (a,b)=>(a.previsao||"9999-99-99").localeCompare(b.previsao||"9999-99-99");
@@ -768,43 +892,43 @@ function renderPropCard(){
   const tot=ab.reduce((t,p)=>t+emEUR(p,faltaDe(p)),0);
   $("#prop-box").innerHTML = ab.length ? `
     <div style="font-size:26px;font-weight:700;letter-spacing:-.5px">${EUR(tot)}</div>
-    <div class="sub-line" style="margin-bottom:10px">${ab.length} proposta${ab.length>1?"s":""} em aberto · ≈ ${brl(tot)}</div>
+    <div class="sub-line" style="margin-bottom:10px">${T(ab.length>1?"{n} propostas em aberto · ≈ {v}":"{n} proposta em aberto · ≈ {v}",{n:ab.length,v:brl(tot)})}</div>
     ${ab.slice(0,3).map(p=>`<div class="row-item"><div class="avatar in">📝</div>
       <div class="info"><b>${esc(p.cliente)}</b><small>${esc(p.desc||p.tipo||"")}</small></div>
       <div style="text-align:right"><div class="amt warn">${fmtM(faltaDe(p),moedaDe(p))}</div>${badgePrev(p)}</div></div>`).join("")}`
-    : `<div class="empty">Nenhuma proposta em aberto.<br>Cadastre em <b>Propostas</b> quando vender um serviço.</div>`;
+    : `<div class="empty">${T("Nenhuma proposta em aberto.<br>Cadastre em <b>Propostas</b> quando vender um serviço.")}</div>`;
 }
 function renderPropostas(){
   const ab=S.propostas.filter(propAberta), f=S.filtroProp, hj=hoje();
   const soma=(arr)=>arr.reduce((t,p)=>t+emEUR(p,faltaDe(p)),0);
   const aRec=soma(ab), prevMes=soma(ab.filter(p=>(p.previsao||"").startsWith(S.mes))), atras=soma(ab.filter(p=>p.previsao&&p.previsao<hj));
   const recebido=ab.reduce((t,p)=>t+emEUR(p,Number(p.pago)||0),0), semData=ab.filter(p=>!p.previsao).length;
-  const kpi=(dot,label,val,sub)=>`<div class="card kpi"><div class="label"><span class="dot" style="background:${dot}"></span>${label}</div><div class="value">${val}</div><div class="sub">${sub}</div></div>`;
+  const kpi=(dot,label,val,sub)=>`<div class="card kpi"><div class="label"><span class="dot" style="background:${dot}"></span>${T(label)}</div><div class="value">${val}</div><div class="sub">${T(sub)}</div></div>`;
   $("#prop-kpis").innerHTML =
     kpi("var(--amber)","A receber",EUR(aRec),"≈ "+brl(aRec))+
-    kpi("var(--blue)","Previsto em "+mesLabel(S.mes),EUR(prevMes),"≈ "+brl(prevMes))+
+    kpi("var(--blue)",T("Previsto em {m}",{m:mesLabel(S.mes)}),EUR(prevMes),"≈ "+brl(prevMes))+
     kpi("var(--red)","Atrasado",EUR(atras),atras>0?"Cobrar esses clientes":"Nada atrasado 🎉")+
-    kpi("var(--green)","Propostas em aberto",String(ab.length),"Recebido nelas: "+EUR(recebido)+(semData?` · ${semData} sem data`:""));
+    kpi("var(--green)","Propostas em aberto",String(ab.length),T("Recebido nelas: {v}",{v:EUR(recebido)})+(semData?T(" · {n} sem data",{n:semData}):""));
   $("#prop-filtro").innerHTML=[["abertas","Em aberto"],["semdata","Sem data"],["quitadas","Quitadas"],["todas","Todas"]]
-    .map(([k,l])=>`<button class="${f===k?"on":""}" data-act="filtro-prop" data-f="${k}">${l}</button>`).join("");
+    .map(([k,l])=>`<button class="${f===k?"on":""}" data-act="filtro-prop" data-f="${k}">${T(l)}</button>`).join("");
   const arr=S.propostas.filter(p=>f==="abertas"?propAberta(p):f==="semdata"?(propAberta(p)&&!p.previsao):f==="quitadas"?(!p.cancelada&&!propAberta(p)):true).sort(porPrevisao);
   $("#tb-propostas").innerHTML = arr.length ? arr.map(p=>{
     const m=moedaDe(p), total=Number(p.val)||0, pago=Number(p.pago)||0, falta=faltaDe(p);
     const pct=total>0?Math.min(100,pago/total*100):0, aberta=propAberta(p);
     return `<tr${p.cancelada?' style="opacity:.55"':""}>
       <td><b>${esc(p.cliente)}</b><div class="sub-line">${esc(p.desc||"")}</div><div class="bar ${aberta?"":"ok"}" style="margin-top:6px;max-width:160px"><div style="width:${pct}%"></div></div></td>
-      <td><span class="tag">${esc(p.tipo||"Outros")}</span></td>
+      <td><span class="tag">${esc(T(p.tipo||"Outros"))}</span></td>
       <td>${badgePrev(p)}</td>
       <td>${fmtM(total,m)}</td>
       <td class="amt in">${fmtM(pago,m)}</td>
       <td class="amt ${aberta?"warn":""}">${fmtM(falta,m)}<div class="sub-line" style="font-weight:400">${conv(p,falta)}</div></td>
       <td><div class="actions">
-        ${aberta?`<button class="btn sm primary" data-act="receber" data-id="${p.id}">Receber</button>`:""}
-        <button class="btn sm" data-act="edit-proposta" data-id="${p.id}">Editar</button>
-        ${p.cancelada?`<button class="btn sm" data-act="reabrir-proposta" data-id="${p.id}">Reabrir</button>`:(aberta?`<button class="btn sm" data-act="canc-proposta" data-id="${p.id}">Cancelar</button>`:"")}
-        <button class="btn sm danger" data-act="del-proposta" data-id="${p.id}">Excluir</button>
+        ${aberta?`<button class="btn sm primary" data-act="receber" data-id="${p.id}">${T("Receber")}</button>`:""}
+        <button class="btn sm" data-act="edit-proposta" data-id="${p.id}">${T("Editar")}</button>
+        ${p.cancelada?`<button class="btn sm" data-act="reabrir-proposta" data-id="${p.id}">${T("Reabrir")}</button>`:(aberta?`<button class="btn sm" data-act="canc-proposta" data-id="${p.id}">${T("Cancelar")}</button>`:"")}
+        <button class="btn sm danger" data-act="del-proposta" data-id="${p.id}">${T("Excluir")}</button>
       </div></td></tr>`;
-  }).join("") : `<tr><td colspan="7"><div class="empty">${f==="abertas"?"Nenhuma proposta em aberto. Clique em “+ Nova proposta” quando vender um serviço.":f==="semdata"?"Nenhuma proposta sem data prevista.":"Nada por aqui."}</div></td></tr>`;
+  }).join("") : `<tr><td colspan="7"><div class="empty">${T(f==="abertas"?"Nenhuma proposta em aberto. Clique em “+ Nova proposta” quando vender um serviço.":f==="semdata"?"Nenhuma proposta sem data prevista.":"Nada por aqui.")}</div></td></tr>`;
 }
 
 function renderFixasCard(){
@@ -813,10 +937,10 @@ function renderFixasCard(){
   $("#fix-box").innerHTML = S.fixas.length||tot>0 ? `
     <div class="bar fixa"><div style="width:${pf}%"></div></div>
     <div class="split">
-      <div>🔁 Fixas (${pf.toFixed(0)}%)<b>${EUR(fx)}</b></div>
-      <div>Variáveis (${(100-pf).toFixed(0)}%)<b>${EUR(vr)}</b></div>
-      <div>${rec>0?"Fixas na receita do mês":"Receita do mês"}<b>${rec>0?(fx/rec*100).toFixed(0)+"%":"—"}</b></div>
-    </div>` : `<div class="empty">Nenhuma despesa fixa ainda. Cadastre em <b>Fixas</b> ou marque uma despesa como fixa.</div>`;
+      <div>${T("🔁 Fixas ({p}%)",{p:pf.toFixed(0)})}<b>${EUR(fx)}</b></div>
+      <div>${T("Variáveis ({p}%)",{p:(100-pf).toFixed(0)})}<b>${EUR(vr)}</b></div>
+      <div>${T(rec>0?"Fixas na receita do mês":"Receita do mês")}<b>${rec>0?(fx/rec*100).toFixed(0)+"%":"—"}</b></div>
+    </div>` : `<div class="empty">${T("Nenhuma despesa fixa ainda. Cadastre em <b>Fixas</b> ou marque uma despesa como fixa.")}</div>`;
 }
 function renderFixasPage(){
   const ativas=fixasDoMes();
@@ -825,21 +949,21 @@ function renderFixasPage(){
   $("#tb-fixas").innerHTML = arr.length ? arr.map(f=>{
     const encerrada=!!f.fim, nesteMes=(f.inicio||"0000-00")<=S.mes && (!f.fim||f.fim>=S.mes);
     const v=Number(f.val)||0;
-    const status = encerrada ? `<span class="tag off">Encerrada em ${mesLabel(f.fim)}</span>` : (nesteMes?'<span class="tag on">Ativa</span>':'<span class="tag">Ainda não começou</span>');
+    const status = encerrada ? `<span class="tag off">${T("Encerrada em {m}",{m:mesLabel(f.fim)})}</span>` : (nesteMes?`<span class="tag on">${T("Ativa")}</span>`:`<span class="tag">${T("Ainda não começou")}</span>`);
     return `<tr>
-      <td><b>${esc(f.desc||"Sem descrição")}</b></td>
-      <td><span class="tag">${ICON[f.categoria]||"📦"} ${esc(f.categoria||"Outros")}</span></td>
+      <td><b>${esc(f.desc||T("Sem descrição"))}</b></td>
+      <td><span class="tag">${ICON[f.categoria]||"📦"} ${esc(catL(f.categoria))}</span></td>
       <td>${Number(f.dia)||1}</td>
       <td class="amt out">${fmtM(v,moedaDe(f))}</td>
       <td style="color:var(--muted)">${conv(f,v)}</td>
       <td>${f.inicio?mesLabel(f.inicio):"—"}</td>
       <td>${status}</td>
       <td><div class="actions">
-        <button class="btn sm" data-act="edit-fixa" data-id="${f.id}">Editar</button>
-        ${encerrada?`<button class="btn sm" data-act="reativar-fixa" data-id="${f.id}">Reativar</button>`:`<button class="btn sm" data-act="enc-fixa" data-id="${f.id}">Encerrar</button>`}
-        <button class="btn sm danger" data-act="del-fixa" data-id="${f.id}">Excluir</button>
+        <button class="btn sm" data-act="edit-fixa" data-id="${f.id}">${T("Editar")}</button>
+        ${encerrada?`<button class="btn sm" data-act="reativar-fixa" data-id="${f.id}">${T("Reativar")}</button>`:`<button class="btn sm" data-act="enc-fixa" data-id="${f.id}">${T("Encerrar")}</button>`}
+        <button class="btn sm danger" data-act="del-fixa" data-id="${f.id}">${T("Excluir")}</button>
       </div></td></tr>`;
-  }).join("") : `<tr><td colspan="8"><div class="empty">Nenhuma despesa fixa. Clique em “+ Nova despesa fixa”.</div></td></tr>`;
+  }).join("") : `<tr><td colspan="8"><div class="empty">${T("Nenhuma despesa fixa. Clique em “+ Nova despesa fixa”.")}</div></td></tr>`;
 }
 
 function renderDividas(){
@@ -847,31 +971,31 @@ function renderDividas(){
     const total=Number(d.valorOriginal)||0, pago=Number(d.pago)||0, falta=Math.max(0,total-pago), m=moedaDe(d,"BRL");
     const p=total>0?Math.min(100,pago/total*100):0, quitada=falta<=0;
     return `<div class="card debt">
-      <h4>${esc(d.desc||"Sem descrição")} ${quitada?'<span class="badge">Quitada ✓</span>':""}</h4>
+      <h4>${esc(d.desc||T("Sem descrição"))} ${quitada?`<span class="badge">${T("Quitada ✓")}</span>`:""}</h4>
       <div class="bar ${quitada?"ok":""}"><div style="width:${p}%"></div></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">${p.toFixed(1)}% pago</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">${T("{p}% pago",{p:p.toFixed(1)})}</div>
       <div class="nums">
-        <div>Total<b>${fmtM(total,m)}</b></div><div>Pago<b>${fmtM(pago,m)}</b></div>
-        <div>Falta<b>${fmtM(falta,m)}</b></div><div>Falta em ${m==="BRL"?"€":"R$"}<b>${conv(d,falta,"BRL")}</b></div>
+        <div>${T("Total")}<b>${fmtM(total,m)}</b></div><div>${T("Pago")}<b>${fmtM(pago,m)}</b></div>
+        <div>${T("Falta")}<b>${fmtM(falta,m)}</b></div><div>${T("Falta em {c}",{c:m==="BRL"?"€":"R$"})}<b>${conv(d,falta,"BRL")}</b></div>
       </div>
       <div class="actions" style="justify-content:flex-start">
-        ${quitada?"":`<button class="btn sm primary" data-act="pagar" data-id="${d.id}">Pagar</button>`}
-        <button class="btn sm" data-act="historico" data-id="${d.id}">Histórico${histDe(d).length?` (${histDe(d).length})`:""}</button>
-        <button class="btn sm" data-act="edit-divida" data-id="${d.id}">Editar</button>
-        <button class="btn sm danger" data-act="del-divida" data-id="${d.id}">Excluir</button>
+        ${quitada?"":`<button class="btn sm primary" data-act="pagar" data-id="${d.id}">${T("Pagar")}</button>`}
+        <button class="btn sm" data-act="historico" data-id="${d.id}">${T("Histórico")}${histDe(d).length?` (${histDe(d).length})`:""}</button>
+        <button class="btn sm" data-act="edit-divida" data-id="${d.id}">${T("Editar")}</button>
+        <button class="btn sm danger" data-act="del-divida" data-id="${d.id}">${T("Excluir")}</button>
       </div></div>`;
-  }).join("") : `<div class="card empty" style="grid-column:1/-1">Nenhuma dívida cadastrada 🎉</div>`;
+  }).join("") : `<div class="card empty" style="grid-column:1/-1">${T("Nenhuma dívida cadastrada 🎉")}</div>`;
 }
 
 function budRow(cat,gasto,lim,full){
   const p=lim?gasto/lim*100:0, cls=p>=100?"bad":p>=80?"warn":"ok";
   return `<div class="bud">
-    <div class="bud-top"><span>${ICON[cat]||"📦"} <b>${esc(cat)}</b></span>
-      <span>${EUR(gasto)} <small>${lim?`de ${EUR(lim)} · ${p.toFixed(0)}%`:"sem limite"}</small></span></div>
+    <div class="bud-top"><span>${ICON[cat]||"📦"} <b>${esc(catL(cat))}</b></span>
+      <span>${EUR(gasto)} <small>${lim?`${T("de")} ${EUR(lim)} · ${p.toFixed(0)}%`:T("sem limite")}</small></span></div>
     ${lim?`<div class="bar ${cls}"><div style="width:${Math.min(100,p)}%"></div></div>`:""}
     ${full?`<div class="actions" style="justify-content:flex-start;margin-top:10px">
-      <button class="btn sm" data-act="limite" data-cat="${cat}">${lim?"Alterar limite":"Definir limite"}</button>
-      ${lim?`<button class="btn sm danger" data-act="del-limite" data-cat="${cat}">Remover</button>`:""}</div>`:""}
+      <button class="btn sm" data-act="limite" data-cat="${cat}">${T(lim?"Alterar limite":"Definir limite")}</button>
+      ${lim?`<button class="btn sm danger" data-act="del-limite" data-cat="${cat}">${T("Remover")}</button>`:""}</div>`:""}
   </div>`;
 }
 function renderOrcamento(){
@@ -881,7 +1005,7 @@ function renderOrcamento(){
   $("#orc-list").innerHTML=CAT_DES.map(c=>budRow(c,gastos[c]||0,lim(c),true)).join("");
   const comLimite=CAT_DES.filter(c=>lim(c)).sort((a,b)=>(gastos[b]||0)/lim(b)-(gastos[a]||0)/lim(a)).slice(0,4);
   $("#dash-bud").innerHTML=comLimite.length?comLimite.map(c=>budRow(c,gastos[c]||0,lim(c),false)).join("")
-    :`<div class="empty">Nenhum limite definido ainda.<br>Vá em Orçamento para criar.</div>`;
+    :`<div class="empty">${T("Nenhum limite definido ainda.<br>Vá em Limites para criar.")}</div>`;
 }
 
 /* ---------- FIRESTORE (tempo real) ---------- */
@@ -893,16 +1017,16 @@ const ouvir = (nome,chave)=>unsubs.push(onSnapshot(col(nome),snap=>{
 
 function mostrarUsuario(u){
   $("#user-box").innerHTML = `${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:""}
-    <div class="u"><b>${esc(u.displayName||u.email)}</b><button data-act="sair">Sair</button></div>`;
+    <div class="u"><b>${esc(u.displayName||u.email)}</b><button data-act="sair">${T("Sair")}</button></div>`;
 }
 onAuthStateChanged(auth,user=>{
   unsubs.splice(0).forEach(u=>u());
   S.receitas=[]; S.despesas=[]; S.fixas=[]; S.propostas=[]; S.dividas=[]; S.orcamentos=[];
   document.body.classList.toggle("logged",!!user);
   if(user){
-    S.uid=user.uid; mostrarUsuario(user);
+    S.uid=user.uid; S.user=user; mostrarUsuario(user);
     ouvir("receitas","receitas"); ouvir("despesas","despesas"); ouvir("fixas","fixas"); ouvir("propostas","propostas"); ouvir("dividas","dividas"); ouvir("orcamentos","orcamentos");
-  }else{ S.uid=null; $("#user-box").innerHTML=""; }
+  }else{ S.uid=null; S.user=null; $("#user-box").innerHTML=""; }
   render();
 });
 
@@ -926,11 +1050,11 @@ $("#btn-google").addEventListener("click",async()=>{
   catch(e){
     console.error(e);
     if(e.code==="auth/popup-blocked"){ try{ await signInWithRedirect(auth,prov); return; }catch(e2){ e=e2; } }
-    $("#login-err").textContent = MSG_LOGIN[e.code] || ("Erro ao entrar: "+(e.code||e.message));
+    $("#login-err").textContent = MSG_LOGIN[e.code] ? T(MSG_LOGIN[e.code]) : T("Erro ao entrar: {c}",{c:e.code||e.message});
   }
 });
 
-const erroLogin = e => { console.error(e); $("#login-err").textContent = MSG_LOGIN[e.code] || ("Erro: "+(e.code||e.message)); };
+const erroLogin = e => { console.error(e); $("#login-err").textContent = MSG_LOGIN[e.code] ? T(MSG_LOGIN[e.code]) : T("Erro: {c}",{c:e.code||e.message}); };
 $("#login-form").addEventListener("submit",async e=>{
   e.preventDefault(); $("#login-err").textContent="";
   try{ await signInWithEmailAndPassword(auth,$("#lg-email").value.trim(),$("#lg-senha").value); }catch(err){ erroLogin(err); }
@@ -938,11 +1062,11 @@ $("#login-form").addEventListener("submit",async e=>{
 $("#btn-registrar").addEventListener("click",async()=>{
   $("#login-err").textContent="";
   const em=$("#lg-email").value.trim(), se=$("#lg-senha").value;
-  if(!em||!se){ $("#login-err").textContent="Preencha e-mail e senha para criar a conta."; return; }
+  if(!em||!se){ $("#login-err").textContent=T("Preencha e-mail e senha para criar a conta."); return; }
   try{ await createUserWithEmailAndPassword(auth,em,se); }catch(err){ erroLogin(err); }
 });
 
-render();
+aplicarIdioma();
 pegarCambio();
 </script>
 </body>
