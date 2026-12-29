@@ -129,6 +129,12 @@ tr:hover td{background:#ffffff05}
 .tag.fx{background:#5b8cff22;color:var(--blue);border-color:#5b8cff55}
 .tag.off{background:#ff5d7322;color:var(--red);border-color:#ff5d7355}
 .tag.on{background:#22d3a022;color:var(--green);border-color:#22d3a055}
+/* HISTORICO */
+.modal{max-height:90vh;overflow-y:auto}
+.modal.wide{max-width:540px}
+.hist-row .info small{display:block}
+.hist-row .right{text-align:right}
+.hist-row .right small{display:block;color:var(--muted);font-size:11px}
 /* PROPOSTAS */
 .two2{grid-template-columns:1fr 1fr;margin-bottom:18px}
 .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -335,7 +341,7 @@ const TITLES = {
 };
 
 /* ---------- ESTADO ---------- */
-const S = { uid:null, taxa:0, receitas:[], despesas:[], fixas:[], propostas:[], filtroProp:"abertas", dividas:[], orcamentos:[], mes: new Date().toISOString().slice(0,7), page:"dashboard" };
+const S = { uid:null, taxa:0, receitas:[], despesas:[], fixas:[], propostas:[], filtroProp:"abertas", histId:null, dividas:[], orcamentos:[], mes: new Date().toISOString().slice(0,7), page:"dashboard" };
 let chBar=null, chPie=null;
 
 /* ---------- HELPERS ---------- */
@@ -378,6 +384,7 @@ async function pegarCambio(){
 
 /* ---------- MODAL GENÉRICO ---------- */
 function openModal({title,fields,submit="Salvar",onSubmit}){
+  S.histId=null; $("#overlay .modal").classList.remove("wide");
   $("#m-title").textContent = title;
   const f = $("#m-form");
   f.innerHTML = fields.map(x=>{
@@ -397,10 +404,14 @@ function openModal({title,fields,submit="Salvar",onSubmit}){
   $("#overlay").classList.add("show");
   setTimeout(()=>f.querySelector("input,select")?.focus(),50);
 }
-const closeModal = ()=>$("#overlay").classList.remove("show");
+const closeModal = ()=>{ S.histId=null; $("#overlay").classList.remove("show"); };
 
 /* ---------- AÇÕES ---------- */
 const COL = {receita:"receitas", despesa:"despesas"};
+const histDe = d => Array.isArray(d.pagamentosHistorico) ? d.pagamentosHistorico : [];
+const dataPg = e => e.date || e.data || (e.criadoEm ? new Date(e.criadoEm).toISOString().slice(0,10) : "");
+const agoraHora = () => new Date().toTimeString().slice(0,8);
+const arred = v => Math.round(v*100)/100;
 const TIPOS = ["Site","Sistema","Montagem de móveis","Outros"];
 const faltaDe = p => Math.max(0,(Number(p.val)||0)-(Number(p.pago)||0));
 const propAberta = p => !p.cancelada && faltaDe(p)>0.004;
@@ -521,30 +532,72 @@ function formDivida(item){
       {name:"desc",label:"Descrição",value:item?.desc,placeholder:"Ex: Cartão Nubank"},
       {name:"total",label:"Valor total",type:"number",step:"0.01",value:item?.valorOriginal},
       {name:"moeda",label:"Moeda",type:"select",options:["BRL","EUR"],value:moedaDe(item||{},"BRL")},
-      {name:"pago",label:"Já pago (na mesma moeda)",type:"number",step:"0.01",value:item?.pago??0,required:false}
+      {name:"pago",label:item?"Já pago (ajuste manual, não entra no histórico)":"Já pago até agora (na mesma moeda)",type:"number",step:"0.01",value:item?.pago??0,required:false}
     ],
     onSubmit: async d=>{
       const total=Number(d.total), pago=Number(d.pago)||0;
       if(!d.desc.trim()||!(total>0)||pago<0){ toast("Preencha corretamente",true); throw new Error("invalid"); }
       const payload={desc:d.desc.trim(),valorOriginal:total,moeda:d.moeda,pago};
       if(item) await updateDoc(dref("dividas",item.id),payload);
-      else await addDoc(col("dividas"),{...payload,criadoEm:Date.now()});
+      else await addDoc(col("dividas"),{...payload,pagamentosHistorico:pago>0?[{valor:pago,date:hoje(),time:agoraHora(),criadoEm:Date.now(),obs:"Valor inicial já pago"}]:[],criadoEm:Date.now()});
       toast("Dívida salva");
     }
   });
 }
-function formPagar(item){
-  const falta = item.valorOriginal-(item.pago||0), m = moedaDe(item,"BRL");
+function formPagar(item,voltarHist=false){
+  const falta=Math.max(0,(Number(item.valorOriginal)||0)-(Number(item.pago)||0)), m=moedaDe(item,"BRL");
   openModal({
     title:"Pagar: "+item.desc, submit:"Registrar pagamento",
-    fields:[{name:"v",label:`Valor pago em ${m} (faltam ${fmtM(falta,m)})`,type:"number",step:"0.01",value:falta.toFixed(2)}],
+    fields:[
+      {name:"v",label:`Valor pago em ${m} (faltam ${fmtM(falta,m)})`,type:"number",step:"0.01",value:falta.toFixed(2)},
+      {name:"data",label:"Data do pagamento",type:"date",value:hoje()},
+      {name:"obs",label:"Observação (opcional)",value:"",placeholder:"Ex: Pix, descontado do salário",required:false}
+    ],
     onSubmit: async d=>{
       const v=Number(d.v);
-      if(!(v>0)){ toast("Digite um valor válido",true); throw new Error("invalid"); }
-      await updateDoc(dref("dividas",item.id),{pago:(Number(item.pago)||0)+v});
+      if(!(v>0)||v>falta+0.005){ toast("Valor inválido (máximo: o que falta)",true); throw new Error("invalid"); }
+      const entry={valor:v,date:d.data||hoje(),time:agoraHora(),criadoEm:Date.now()};
+      if((d.obs||"").trim()) entry.obs=d.obs.trim();
+      await updateDoc(dref("dividas",item.id),{pago:arred((Number(item.pago)||0)+v),pagamentosHistorico:[...histDe(item),entry]});
       toast("Pagamento registrado");
+      if(voltarHist) setTimeout(()=>abrirHistorico(item.id),0);
     }
   });
+}
+function abrirHistorico(id){ S.histId=id; renderHistorico(); }
+function renderHistorico(){
+  const d=S.dividas.find(x=>x.id===S.histId);
+  if(!d){ closeModal(); return; }
+  const m=moedaDe(d,"BRL"), total=Number(d.valorOriginal)||0, pago=Number(d.pago)||0, falta=Math.max(0,total-pago);
+  const pct=total>0?Math.min(100,pago/total*100):0;
+  const hist=histDe(d).map((e,i)=>({...e,i,valor:Number(e.valor)||0,dt:dataPg(e)}));
+  const semReg=arred(pago-hist.reduce((t,e)=>t+e.valor,0));
+  const cron=[...hist].sort((a,b)=>(a.dt+(a.time||"")).localeCompare(b.dt+(b.time||""))||(a.criadoEm||0)-(b.criadoEm||0));
+  let acum=semReg>0?semReg:0;
+  cron.forEach(e=>{ acum+=e.valor; e.falta=Math.max(0,total-acum); });
+  const lista=[...cron].reverse();
+  $("#overlay .modal").classList.add("wide");
+  $("#m-title").textContent="Histórico: "+(d.desc||"Dívida");
+  const f=$("#m-form"); f.onsubmit=e=>e.preventDefault();
+  f.innerHTML=`
+    <div class="split" style="margin-top:0">
+      <div>Total<b>${fmtM(total,m)}</b></div><div>Pago<b style="color:var(--green)">${fmtM(pago,m)}</b></div><div>Falta<b style="color:var(--amber)">${fmtM(falta,m)}</b></div>
+    </div>
+    <div class="bar ${falta<=0?"ok":""}" style="margin:14px 0 4px"><div style="width:${pct}%"></div></div>
+    <div class="sub-line" style="margin-bottom:10px">${pct.toFixed(1)}% pago · ${hist.length} pagamento${hist.length===1?"":"s"} registrado${hist.length===1?"":"s"}</div>
+    ${semReg>0.005?`<div class="row-item hist-row"><div class="avatar in">📦</div><div class="info"><b>Pagamentos anteriores sem registro</b><small>Valor lançado antes de existir o histórico</small></div><div class="right"><div class="amt in">${fmtM(semReg,m)}</div></div></div>`:""}
+    ${semReg<-0.005?`<div class="sub-line" style="color:var(--amber);margin-bottom:8px">⚠ Os pagamentos listados somam ${fmtM(-semReg,m)} a mais que o “pago” (ajuste manual).</div>`:""}
+    ${lista.length?lista.map(e=>`
+      <div class="row-item hist-row">
+        <div class="avatar in">✅</div>
+        <div class="info"><b>${fmtData(e.dt)||"Sem data"}${e.time?" · "+esc(e.time.slice(0,5)):""}</b>
+          <small>${e.obs?esc(e.obs)+" · ":""}Falta depois: ${fmtM(e.falta,m)}</small></div>
+        <div class="right"><div class="amt in">${fmtM(e.valor,m)}</div><small>${conv(d,e.valor,"BRL")}</small>
+          <button type="button" class="btn sm danger" style="margin-top:4px" data-act="desfazer-pgto" data-id="${d.id}" data-i="${e.i}">Desfazer</button></div>
+      </div>`).join(""):`<div class="empty">Nenhum pagamento registrado ainda.</div>`}
+    <div class="modal-actions"><button type="button" class="btn" data-act="fechar">Fechar</button>
+      ${falta>0?`<button type="button" class="btn primary" data-act="pagar-hist" data-id="${d.id}">+ Registrar pagamento</button>`:""}</div>`;
+  $("#overlay").classList.add("show");
 }
 function formLimite(cat){
   const atual = S.orcamentos.find(o=>o.id===cat);
@@ -587,6 +640,15 @@ document.addEventListener("click", async e=>{
       case "del":
         if(confirm("Excluir este lançamento? Não dá para desfazer.")){ await deleteDoc(dref(COL[tipo],id)); toast("Lançamento excluído"); }
         break;
+      case "historico": abrirHistorico(id); break;
+      case "pagar-hist": formPagar(S.dividas.find(x=>x.id===id),true); break;
+      case "desfazer-pgto": {
+        const dv=S.dividas.find(x=>x.id===id), arr=histDe(dv||{}), i=Number(b.dataset.i), e=arr[i];
+        if(dv && e && confirm(`Desfazer o pagamento de ${fmtM(Number(e.valor)||0,moedaDe(dv,"BRL"))} (${fmtData(dataPg(e))})? O valor volta para "falta pagar".`)){
+          await updateDoc(dref("dividas",id),{pagamentosHistorico:arr.filter((_,k)=>k!==i),pago:Math.max(0,arred((Number(dv.pago)||0)-(Number(e.valor)||0)))});
+          toast("Pagamento desfeito");
+        }
+        break; }
       case "add-proposta": formProposta(); break;
       case "edit-proposta": formProposta(S.propostas.find(x=>x.id===id)); break;
       case "receber": formReceber(S.propostas.find(x=>x.id===id)); break;
@@ -635,6 +697,7 @@ function render(){
   $("#mes-label").textContent=mesLabel(S.mes);
   renderKPIs(); renderFixasCard(); renderCharts(); renderRecent(); renderTabela("receita"); renderTabela("despesa"); renderFixasPage(); renderPropostas(); renderPropCard();
   renderDividas(); renderOrcamento();
+  if(S.histId) renderHistorico();
 }
 
 function renderKPIs(){
@@ -793,6 +856,7 @@ function renderDividas(){
       </div>
       <div class="actions" style="justify-content:flex-start">
         ${quitada?"":`<button class="btn sm primary" data-act="pagar" data-id="${d.id}">Pagar</button>`}
+        <button class="btn sm" data-act="historico" data-id="${d.id}">Histórico${histDe(d).length?` (${histDe(d).length})`:""}</button>
         <button class="btn sm" data-act="edit-divida" data-id="${d.id}">Editar</button>
         <button class="btn sm danger" data-act="del-divida" data-id="${d.id}">Excluir</button>
       </div></div>`;
