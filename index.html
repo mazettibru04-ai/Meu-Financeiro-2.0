@@ -391,7 +391,7 @@ function openModal({title,fields,submit="Salvar",onSubmit}){
     const data = Object.fromEntries(new FormData(f));
     const btn = f.querySelector(".primary"); btn.disabled=true;
     try{ await onSubmit(data); closeModal(); }
-    catch(err){ console.error(err); toast("Erro ao salvar. Verifique as regras do Firestore.",true); }
+    catch(err){ if(err.message!=="invalid"){ console.error(err); toast("Erro ao salvar. Verifique a conexão e tente de novo.",true); } }
     finally{ btn.disabled=false; }
   };
   $("#overlay").classList.add("show");
@@ -409,7 +409,7 @@ const recDeProposta = (p,id,valor,data) => ({desc:p.cliente+(p.desc?" - "+p.desc
 function badgePrev(p){
   if(p.cancelada) return '<span class="tag off">Cancelada</span>';
   if(!propAberta(p)) return '<span class="tag on">Quitada ✓</span>';
-  if(!p.previsao) return '<span class="tag">Sem previsão</span>';
+  if(!p.previsao) return '<span class="tag">⏳ Sem data prevista</span>';
   const n=diasAte(p.previsao), d=fmtData(p.previsao);
   if(n<0) return `<span class="tag off">Vencida há ${-n}d · ${d}</span>`;
   if(n===0) return `<span class="tag warn">Hoje · ${d}</span>`;
@@ -426,14 +426,16 @@ function formProposta(item){
       {name:"tipo",label:"Tipo",type:"select",options:tipos,value:item?.tipo||"Site"},
       {name:"val",label:"Valor total",type:"number",step:"0.01",value:item?.val},
       {name:"moeda",label:"Moeda",type:"select",options:["EUR","BRL"],value:moedaDe(item||{})},
-      {name:"previsao",label:"Previsão de pagamento",type:"date",value:item?.previsao||"",required:false},
+      {name:"pvtipo",label:"Previsão de pagamento",type:"select",options:["Com data prevista","Sem data prevista (em aberto)"],value:(item&&!item.previsao)?"Sem data prevista (em aberto)":"Com data prevista"},
+      {name:"previsao",label:"Data prevista (ignorada se for sem data)",type:"date",value:item?.previsao||"",required:false},
       {name:"pago",label:item?"Já recebido (total)":"Já recebido (sinal)",type:"number",step:"0.01",value:item?.pago??0,required:false},
       ...(item?[]:[{name:"lancar",label:"Lançar o sinal como receita?",type:"select",options:["Sim","Não"],value:"Sim"}])
     ],
     onSubmit: async d=>{
-      const val=Number(d.val), pago=Number(d.pago)||0;
+      const val=Number(d.val), pago=Number(d.pago)||0, semData=(d.pvtipo||"").startsWith("Sem");
       if(!d.cliente.trim()||!(val>0)||pago<0||pago>val){ toast("Confira cliente, valor e quanto já recebeu",true); throw new Error("invalid"); }
-      const payload={cliente:d.cliente.trim(),desc:(d.desc||"").trim(),tipo:d.tipo,val,moeda:d.moeda,previsao:d.previsao||"",pago};
+      if(!semData && !d.previsao){ toast("Escolha a data prevista ou marque “Sem data prevista”",true); throw new Error("invalid"); }
+      const payload={cliente:d.cliente.trim(),desc:(d.desc||"").trim(),tipo:d.tipo,val,moeda:d.moeda,previsao:semData?"":d.previsao,pago};
       if(item){ await updateDoc(dref("propostas",item.id),payload); toast("Proposta atualizada"); return; }
       const ref=await addDoc(col("propostas"),{...payload,pagamentos:pago>0?[{valor:pago,data:hoje()}]:[],cancelada:false,criadoEm:Date.now()});
       if(pago>0 && d.lancar==="Sim") await addDoc(col("receitas"),recDeProposta(payload,ref.id,pago,hoje()));
@@ -713,16 +715,16 @@ function renderPropostas(){
   const ab=S.propostas.filter(propAberta), f=S.filtroProp, hj=hoje();
   const soma=(arr)=>arr.reduce((t,p)=>t+emEUR(p,faltaDe(p)),0);
   const aRec=soma(ab), prevMes=soma(ab.filter(p=>(p.previsao||"").startsWith(S.mes))), atras=soma(ab.filter(p=>p.previsao&&p.previsao<hj));
-  const recebido=ab.reduce((t,p)=>t+emEUR(p,Number(p.pago)||0),0);
+  const recebido=ab.reduce((t,p)=>t+emEUR(p,Number(p.pago)||0),0), semData=ab.filter(p=>!p.previsao).length;
   const kpi=(dot,label,val,sub)=>`<div class="card kpi"><div class="label"><span class="dot" style="background:${dot}"></span>${label}</div><div class="value">${val}</div><div class="sub">${sub}</div></div>`;
   $("#prop-kpis").innerHTML =
     kpi("var(--amber)","A receber",EUR(aRec),"≈ "+brl(aRec))+
     kpi("var(--blue)","Previsto em "+mesLabel(S.mes),EUR(prevMes),"≈ "+brl(prevMes))+
     kpi("var(--red)","Atrasado",EUR(atras),atras>0?"Cobrar esses clientes":"Nada atrasado 🎉")+
-    kpi("var(--green)","Propostas em aberto",String(ab.length),"Já recebido nelas: "+EUR(recebido));
-  $("#prop-filtro").innerHTML=[["abertas","Em aberto"],["quitadas","Quitadas"],["todas","Todas"]]
+    kpi("var(--green)","Propostas em aberto",String(ab.length),"Recebido nelas: "+EUR(recebido)+(semData?` · ${semData} sem data`:""));
+  $("#prop-filtro").innerHTML=[["abertas","Em aberto"],["semdata","Sem data"],["quitadas","Quitadas"],["todas","Todas"]]
     .map(([k,l])=>`<button class="${f===k?"on":""}" data-act="filtro-prop" data-f="${k}">${l}</button>`).join("");
-  const arr=S.propostas.filter(p=>f==="abertas"?propAberta(p):f==="quitadas"?(!p.cancelada&&!propAberta(p)):true).sort(porPrevisao);
+  const arr=S.propostas.filter(p=>f==="abertas"?propAberta(p):f==="semdata"?(propAberta(p)&&!p.previsao):f==="quitadas"?(!p.cancelada&&!propAberta(p)):true).sort(porPrevisao);
   $("#tb-propostas").innerHTML = arr.length ? arr.map(p=>{
     const m=moedaDe(p), total=Number(p.val)||0, pago=Number(p.pago)||0, falta=faltaDe(p);
     const pct=total>0?Math.min(100,pago/total*100):0, aberta=propAberta(p);
@@ -739,7 +741,7 @@ function renderPropostas(){
         ${p.cancelada?`<button class="btn sm" data-act="reabrir-proposta" data-id="${p.id}">Reabrir</button>`:(aberta?`<button class="btn sm" data-act="canc-proposta" data-id="${p.id}">Cancelar</button>`:"")}
         <button class="btn sm danger" data-act="del-proposta" data-id="${p.id}">Excluir</button>
       </div></td></tr>`;
-  }).join("") : `<tr><td colspan="7"><div class="empty">${f==="abertas"?"Nenhuma proposta em aberto. Clique em “+ Nova proposta” quando vender um serviço.":"Nada por aqui."}</div></td></tr>`;
+  }).join("") : `<tr><td colspan="7"><div class="empty">${f==="abertas"?"Nenhuma proposta em aberto. Clique em “+ Nova proposta” quando vender um serviço.":f==="semdata"?"Nenhuma proposta sem data prevista.":"Nada por aqui."}</div></td></tr>`;
 }
 
 function renderFixasCard(){
