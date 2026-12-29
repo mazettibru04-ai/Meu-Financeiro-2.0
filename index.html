@@ -1,295 +1,606 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meu Financeiro 2.0</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Financeiro 2.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0b14; --panel:#13131f; --panel2:#1a1a2a; --line:#262638;
+  --text:#ecebf5; --muted:#8b8aa3; --brand:#8a05be; --brand2:#b44dff;
+  --green:#22d3a0; --red:#ff5d73; --amber:#fbbf24; --blue:#5b8cff;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+button,input,select{font-family:inherit;font-size:14px;color:var(--text)}
+button{cursor:pointer;border:none}
+
+/* SIDEBAR */
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;padding:0 8px 28px}
+.logo i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-style:normal;box-shadow:0 0 20px #8a05be66}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:transparent;color:var(--muted);text-align:left;font-weight:500;transition:.15s}
+.nav button:hover{background:var(--panel2);color:var(--text)}
+.nav button.active{background:linear-gradient(135deg,#8a05be33,#b44dff22);color:#fff;box-shadow:inset 0 0 0 1px #8a05be66}
+.nav .ico{width:20px;text-align:center}
+.side-foot{margin-top:auto;padding:14px;border-radius:12px;background:var(--panel2);font-size:12px;color:var(--muted)}
+.side-foot b{display:block;color:var(--text);font-size:15px;margin-top:4px}
+
+/* MAIN */
+.main{margin-left:240px;flex:1;padding:28px 32px 60px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.topbar h1{font-size:26px;font-weight:700}
+.topbar p{color:var(--muted);font-size:13px;margin-top:2px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.month{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.month button{background:transparent;padding:10px 14px;color:var(--muted)}
+.month button:hover{color:#fff;background:var(--panel2)}
+.month span{padding:0 10px;min-width:150px;text-align:center;text-transform:capitalize;font-weight:600}
+.btn{padding:11px 18px;border-radius:12px;font-weight:600;background:var(--panel2);border:1px solid var(--line);transition:.15s}
+.btn:hover{border-color:var(--brand2)}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));border:none;box-shadow:0 6px 20px #8a05be55}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:9px}
+.btn.danger{color:var(--red)}
+.chip{background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:13px;color:var(--muted)}
+.chip b{color:var(--text)}
+
+section.page{display:none;animation:fade .25s}
+section.page.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* CARDS */
+.grid{display:grid;gap:18px}
+.kpis{grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h3{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.kpi .label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
+.kpi .dot{width:8px;height:8px;border-radius:50%}
+.kpi .value{font-size:26px;font-weight:700;margin:10px 0 4px;letter-spacing:-.5px}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.kpi.saldo{background:linear-gradient(135deg,#8a05be,#4a0a7a);border:none;box-shadow:0 10px 30px #8a05be44}
+.kpi.saldo .label,.kpi.saldo .sub{color:#e6d0ff}
+.two{grid-template-columns:1.5fr 1fr;margin-bottom:18px}
+.chart-box{position:relative;height:280px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+
+/* LISTS / TABLE */
+.row-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row-item:last-child{border:none}
+.avatar{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:17px;flex-shrink:0}
+.avatar.in{background:#22d3a022}.avatar.out{background:#ff5d7322}
+.row-item .info{flex:1;min-width:0}
+.row-item .info b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-item .info small{color:var(--muted)}
+.amt{font-weight:700;white-space:nowrap}
+.amt.in{color:var(--green)}.amt.out{color:var(--red)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.5px}
+td{padding:14px 12px;border-bottom:1px solid var(--line);font-size:14px}
+tr:last-child td{border:none}
+tr:hover td{background:#ffffff05}
+.tag{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.page-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.page-head h2{font-size:18px}
+.total-pill{background:var(--panel2);border:1px solid var(--line);padding:8px 14px;border-radius:12px;font-size:13px;color:var(--muted)}
+.total-pill b{color:var(--text);margin-left:6px}
+.scroll-x{overflow-x:auto}
+
+/* PROGRESS */
+.bar{height:8px;background:var(--panel2);border-radius:20px;overflow:hidden}
+.bar>div{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .5s}
+.bar.ok>div{background:linear-gradient(90deg,#10b981,var(--green))}
+.bar.warn>div{background:linear-gradient(90deg,#f59e0b,var(--amber))}
+.bar.bad>div{background:linear-gradient(90deg,#e11d48,var(--red))}
+.bud{padding:14px 0;border-bottom:1px solid var(--line)}
+.bud:last-child{border:none}
+.bud-top{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;gap:10px;flex-wrap:wrap}
+.bud-top small{color:var(--muted)}
+.debts{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.debt h4{font-size:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.debt .nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;font-size:13px;color:var(--muted)}
+.debt .nums b{display:block;color:var(--text);font-size:15px;margin-top:2px}
+.badge{font-size:11px;padding:4px 10px;border-radius:20px;background:#22d3a022;color:var(--green);font-weight:600}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:#000a;backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.overlay.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;width:100%;max-width:440px;animation:fade .2s}
+.modal h3{font-size:19px;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.field input,.field select{width:100%;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--brand2)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);padding:14px 18px;border-radius:12px;z-index:100;transform:translateY(120px);opacity:0;transition:.3s;max-width:320px}
+.toast.show{transform:none;opacity:1}
+.toast.err{border-left-color:var(--red)}
+
+/* LOGIN */
+.login{display:none;position:fixed;inset:0;place-items:center;background:radial-gradient(circle at 30% 20%,#2a0a4a,var(--bg) 60%);z-index:200;padding:20px}
+body:not(.logged) .login{display:grid}
+body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
+.login-box{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:40px 34px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px #0008}
+.login-box .big{width:68px;height:68px;border-radius:20px;margin:0 auto 18px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:32px;box-shadow:0 0 30px #8a05be88}
+.login-box h1{font-size:24px;margin-bottom:6px}
+.login-box p{color:var(--muted);font-size:14px;margin-bottom:26px}
+.login-box .btn{width:100%;padding:14px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:none}
+.login-box .btn:hover{filter:brightness(.93)}
+#login-err{display:block;margin-top:16px;color:var(--red);font-size:13px;line-height:1.4}
+.user{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--panel2);margin-bottom:10px}
+.user img{width:34px;height:34px;border-radius:50%}
+.user .u{flex:1;min-width:0;font-size:13px}
+.user .u b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user .u button{background:none;color:var(--muted);padding:0;font-size:12px;text-decoration:underline}
+.user .u button:hover{color:var(--red)}
+@media(max-width:820px){.user{display:none}}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .sidebar{inset:auto 0 0 0;width:100%;flex-direction:row;padding:8px;border-right:none;border-top:1px solid var(--line)}
+  .logo,.side-foot{display:none}
+  .nav{flex-direction:row;width:100%;justify-content:space-around}
+  .nav button{flex-direction:column;gap:2px;padding:8px 10px;font-size:11px;text-align:center}
+  .main{margin-left:0;padding:20px 16px 100px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi .value{font-size:20px}
+  .month span{min-width:110px}
+}
+</style>
 </head>
 <body>
 
-<!-- ===== LOGIN ===== -->
-<div id="loginBox" class="login-box">
-  <h2 style="font-family:'Syne',sans-serif;text-align:center;margin-bottom:20px">🔐 Acesso ao sistema</h2>
-  <input type="email" id="email" placeholder="Seu email">
-  <input type="password" id="senha" placeholder="Sua senha">
-  <button onclick="login()">Entrar</button>
-  <button onclick="registrar()" style="margin-top:8px;background:#334155">Criar conta</button>
-</div>
+<div class="login"><div class="login-box">
+  <div class="big">💰</div><h1>Meu Financeiro</h1>
+  <p>Entre com sua conta Google para acessar suas finanças</p>
+  <button class="btn" id="btn-google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
+  <small id="login-err"></small>
+</div></div>
 
-<!-- ===== APP ===== -->
-<div id="app" style="display:none">
+<aside class="sidebar">
+  <div class="logo"><i>💰</i> Meu Financeiro</div>
+  <nav class="nav">
+    <button data-go="dashboard" class="active"><span class="ico">📊</span>Dashboard</button>
+    <button data-go="receitas"><span class="ico">⬆️</span>Receitas</button>
+    <button data-go="despesas"><span class="ico">⬇️</span>Despesas</button>
+    <button data-go="dividas"><span class="ico">💳</span>Dívidas</button>
+    <button data-go="orcamento"><span class="ico">🎯</span>Orçamento</button>
+  </nav>
+  <div class="user" id="user-box"></div>
+  <div class="side-foot">Câmbio atual<b id="cambio-side">Carregando...</b></div>
+</aside>
 
-  <!-- BOTÃO SAIR -->
-  <div style="text-align:right;padding:10px 20px 0">
-    <button onclick="logout()" style="width:auto;padding:7px 16px;background:#ef4444;font-size:13px">Sair</button>
-  </div>
-
-  <!-- MODAL DE PAGAMENTO -->
-  <div class="modal-overlay" id="modal-pagamento">
-    <div class="modal">
-      <p class="modal-title" id="modal-nome">Dívida</p>
-      <p class="modal-subtitle" id="modal-moeda-info">Moeda original</p>
-
-      <div class="ring-wrap">
-        <svg width="150" height="150" viewBox="0 0 150 150">
-          <circle class="ring-bg" cx="75" cy="75" r="60"/>
-          <circle class="ring-fill" id="ring-fill" cx="75" cy="75" r="60"
-            stroke-dasharray="377" stroke-dashoffset="377" stroke="#22c55e"/>
-        </svg>
-        <div class="ring-text">
-          <span class="ring-pct" id="ring-pct">0%</span>
-          <span class="ring-label">pago</span>
-        </div>
+<main class="main">
+  <div class="topbar">
+    <div>
+      <h1 id="page-title">Dashboard</h1>
+      <p id="page-sub">Visão geral das suas finanças</p>
+    </div>
+    <div class="tools">
+      <div class="month">
+        <button data-act="mes-prev" aria-label="Mês anterior">‹</button>
+        <span id="mes-label"></span>
+        <button data-act="mes-next" aria-label="Próximo mês">›</button>
       </div>
-
-      <div class="modal-info">
-        <div class="modal-info-item">
-          <div class="info-label">Total</div>
-          <div class="info-value red" id="modal-total">€0</div>
-        </div>
-        <div class="modal-info-item">
-          <div class="info-label">Pago</div>
-          <div class="info-value green" id="modal-pago">€0</div>
-        </div>
-        <div class="modal-info-item">
-          <div class="info-label">Resta</div>
-          <div class="info-value blue" id="modal-resta">€0</div>
-        </div>
-      </div>
-
-      <div class="modal-input-group">
-        <input type="number" id="modal-valor-pagar" placeholder="Valor a pagar" min="0" step="0.01">
-        <button onclick="confirmarPagamento()">💸 Pagar</button>
-      </div>
-
-      <div class="parcelas-box">
-        <div class="parcelas-head">
-          <span>Parcelas pagas</span>
-          <div class="parcelas-tools">
-            <span id="parcelas-count" class="parcelas-count">0</span>
-            <button id="btn-ver-parcelas" class="btn-ver-parcelas" onclick="abrirModalParcelas()">📜 Ver todas</button>
-            <button id="btn-desfazer-parcela" class="btn-desfazer-parcela" onclick="desfazerUltimaParcela()">↩ Desfazer última</button>
-          </div>
-        </div>
-        <div id="lista-parcelas" class="lista-parcelas">
-          <p class="parcelas-empty">Nenhum pagamento registrado</p>
-        </div>
-      </div>
-
-      <button class="btn-fechar" onclick="fecharModal('modal-pagamento')">✕ Fechar</button>
+      <button class="btn primary" data-act="novo">+ Novo lançamento</button>
     </div>
   </div>
 
-  <!-- MODAL TODAS AS PARCELAS -->
-  <div class="modal-overlay" id="modal-parcelas">
-    <div class="modal modal-wide">
-      <p class="modal-title">📜 Histórico completo de parcelas</p>
-      <p class="modal-subtitle" id="parcelas-modal-subtitle">Dívida</p>
-
-      <div class="parcelas-monthly">
-        <p class="parcelas-monthly-title">Total por mês</p>
-        <div id="parcelas-mensal-lista"></div>
-      </div>
-
-      <div id="parcelas-completa-lista" class="lista-parcelas-completa"></div>
-
-      <div class="parcelas-paginacao">
-        <button id="parcelas-prev" onclick="trocarPaginaParcelas(-1)">◀ Anterior</button>
-        <span id="parcelas-page-info">Página 1</span>
-        <button id="parcelas-next" onclick="trocarPaginaParcelas(1)">Próxima ▶</button>
-      </div>
-
-      <button class="btn-fechar" onclick="fecharModal('modal-parcelas')">✕ Fechar</button>
+  <!-- DASHBOARD -->
+  <section class="page show" id="sec-dashboard">
+    <div class="grid kpis">
+      <div class="card kpi"><div class="label"><span class="dot" style="background:var(--green)"></span>Receitas</div><div class="value" id="k-rec">€ 0,00</div><div class="sub" id="k-rec-brl"></div></div>
+      <div class="card kpi"><div class="label"><span class="dot" style="background:var(--red)"></span>Despesas</div><div class="value" id="k-des">€ 0,00</div><div class="sub" id="k-des-brl"></div></div>
+      <div class="card kpi saldo"><div class="label">Saldo do mês</div><div class="value" id="k-sal">€ 0,00</div><div class="sub" id="k-sal-brl"></div></div>
+      <div class="card kpi"><div class="label"><span class="dot" style="background:var(--amber)"></span>Dívidas em aberto</div><div class="value" id="k-div">€ 0,00</div><div class="sub" id="k-div-brl"></div></div>
     </div>
-  </div>
-
-  <!-- MODAL CORRIGIR PAGAMENTO -->
-  <div class="modal-overlay" id="modal-corrigir">
-    <div class="modal">
-      <p class="modal-title">🔧 Corrigir pagamento</p>
-      <p class="modal-subtitle" id="corrigir-nome"></p>
-
-      <p id="corrigir-total" style="color:#94a3b8;font-size:13px;margin-bottom:4px"></p>
-      <p id="corrigir-atual" style="color:#f59e0b;font-size:13px;margin-bottom:16px"></p>
-
-      <label class="modal-label">Novo valor total pago</label>
-      <input type="number" id="corrigir-valor" placeholder="Ex: 50" min="0" step="0.01">
-
-      <p style="font-size:12px;color:#64748b;margin-bottom:16px">
-        💡 Informe o total correto já pago. Para zerar, coloque 0.
-      </p>
-
-      <button onclick="salvarCorrecao()" style="margin-bottom:8px;background:linear-gradient(135deg,#f59e0b,#d97706)">
-        ✅ Confirmar correção
-      </button>
-      <button class="btn-fechar" onclick="fecharModal('modal-corrigir')">✕ Cancelar</button>
+    <div class="grid two">
+      <div class="card"><h3>Receitas x Despesas (últimos 6 meses)</h3><div class="chart-box"><canvas id="ch-bar"></canvas></div></div>
+      <div class="card"><h3>Despesas por categoria</h3><div class="chart-box"><canvas id="ch-pie"></canvas></div><div class="empty" id="pie-empty" style="display:none">Sem despesas neste mês</div></div>
     </div>
-  </div>
-
-  <!-- MODAL DE EDIÇÃO -->
-  <div class="modal-overlay" id="modal-edicao">
-    <div class="modal">
-      <p class="modal-title">✏️ Editar lançamento</p>
-      <p class="modal-subtitle" id="edit-subtitle">Altere os campos desejados</p>
-
-      <input id="edit-desc" placeholder="Descrição">
-      <select id="edit-cat" style="display:none"></select>
-      <input id="edit-val" type="number" placeholder="Valor" min="0" step="0.01">
-      <select id="edit-moeda">
-        <option value="EUR">Euro (€)</option>
-        <option value="BRL">Real (R$)</option>
-      </select>
-
-      <button onclick="salvarEdicao()" style="margin-bottom:8px">💾 Salvar alterações</button>
-      <button class="btn-fechar" onclick="fecharModal('modal-edicao')">✕ Cancelar</button>
+    <div class="grid two">
+      <div class="card"><h3>Últimos lançamentos</h3><div id="recent"></div></div>
+      <div class="card"><h3>Orçamento do mês <button class="btn sm" data-go="orcamento">Ver tudo</button></h3><div id="dash-bud"></div></div>
     </div>
-  </div>
+  </section>
 
-  <div class="container">
-
-    <h1>💰 Meu Financeiro 2.0</h1>
-
-    <nav class="top-menu">
-      <a href="#sec-cambio">Câmbio</a>
-      <a href="#sec-resumo">Resumo</a>
-      <a href="#sec-receitas">Receitas</a>
-      <a href="#sec-despesas">Despesas</a>
-      <a href="#sec-dividas">Dívidas</a>
-      <a href="#sec-historico">Histórico</a>
-    </nav>
-
-    <!-- CÂMBIO -->
-    <div id="sec-cambio" class="card highlight">
-      <h3>💱 Câmbio atual</h3>
-      <p id="cambio">Carregando...</p>
-      <div id="cambio-details" class="cambio-details">
-        <p id="cambio-7d">7 dias atrás: ...</p>
-        <p id="cambio-15d">15 dias atrás: ...</p>
-        <p id="cambio-30d">30 dias atrás: ...</p>
-        <p id="cambio-tendencia">Tendência: ...</p>
-      </div>
-    </div>
-
-    <!-- RESUMO -->
-    <div id="sec-resumo" class="card">
-      <h3>📊 Resumo financeiro</h3>
-      <p id="total-receitas">Receitas: €0</p>
-      <p id="total-despesas">Despesas: €0</p>
-      <p id="total-dividas">Dívidas: €0</p>
-      <hr>
-      <p id="saldo">Saldo: €0</p>
-      <p id="saldo-real">Saldo real (com dívidas): €0</p>
-    </div>
-
-    <!-- GRÁFICO -->
+  <!-- RECEITAS -->
+  <section class="page" id="sec-receitas">
     <div class="card">
-      <h3>📈 Ganhos vs Gastos</h3>
-      <canvas id="graficoFinanceiro"></canvas>
+      <div class="page-head"><h2>Receitas do mês</h2><div class="tools"><span class="total-pill">Total<b id="t-rec"></b></span><button class="btn primary sm" data-act="add-receita">+ Nova receita</button></div></div>
+      <div class="scroll-x"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Convertido</th><th></th></tr></thead><tbody id="tb-receitas"></tbody></table></div>
     </div>
+  </section>
 
-    <!-- NOVA RECEITA -->
-    <div id="sec-receitas" class="card">
-      <h3>➕ Nova Receita</h3>
-      <input id="r-desc" placeholder="Descrição">
-      <select id="r-cat">
-        <option value="Trabalho">Trabalho</option>
-        <option value="Freelance">Freelance</option>
-        <option value="Investimentos">Investimentos</option>
-        <option value="Outros">Outros</option>
-      </select>
-      <input id="r-val" type="number" placeholder="Valor" min="0">
-      <select id="r-moeda">
-        <option value="EUR">Euro (€)</option>
-        <option value="BRL">Real (R$)</option>
-      </select>
-      <button onclick="addReceita()">Salvar Receita</button>
-    </div>
-
-    <!-- LISTA RECEITAS -->
+  <!-- DESPESAS -->
+  <section class="page" id="sec-despesas">
     <div class="card">
-      <div class="section-header" onclick="toggleSection('lista-receitas-wrap')">
-        <h3>📊 Lista de Receitas <span id="count-receitas" class="count-badge"></span></h3>
-        <span class="chevron" id="chevron-lista-receitas-wrap">▼</span>
-      </div>
-      <div id="lista-receitas-wrap" class="section-body">
-        <div id="lista-receitas"></div>
-      </div>
+      <div class="page-head"><h2>Despesas do mês</h2><div class="tools"><span class="total-pill">Total<b id="t-des"></b></span><button class="btn primary sm" data-act="add-despesa">+ Nova despesa</button></div></div>
+      <div class="scroll-x"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Convertido</th><th></th></tr></thead><tbody id="tb-despesas"></tbody></table></div>
     </div>
+  </section>
 
-    <!-- NOVA DESPESA -->
-    <div id="sec-despesas" class="card">
-      <h3>➖ Nova Despesa</h3>
-      <input id="d-desc" placeholder="Descrição">
-      <select id="d-cat">
-        <option value="Alimentação">Alimentação</option>
-        <option value="Transporte">Transporte</option>
-        <option value="Moradia">Moradia</option>
-        <option value="Lazer">Lazer</option>
-        <option value="Saúde">Saúde</option>
-        <option value="Outros">Outros</option>
-      </select>
-      <input id="d-val" type="number" placeholder="Valor" min="0">
-      <select id="d-moeda">
-        <option value="EUR">Euro (€)</option>
-        <option value="BRL">Real (R$)</option>
-      </select>
-      <button onclick="addDespesa()">Salvar Despesa</button>
-    </div>
+  <!-- DIVIDAS -->
+  <section class="page" id="sec-dividas">
+    <div class="page-head"><h2>Suas dívidas</h2><button class="btn primary sm" data-act="add-divida">+ Nova dívida</button></div>
+    <div class="grid debts" id="lista-dividas"></div>
+  </section>
 
-    <!-- LISTA DESPESAS -->
+  <!-- ORCAMENTO -->
+  <section class="page" id="sec-orcamento">
     <div class="card">
-      <div class="section-header" onclick="toggleSection('lista-despesas-wrap')">
-        <h3>📉 Lista de Despesas <span id="count-despesas" class="count-badge"></span></h3>
-        <span class="chevron" id="chevron-lista-despesas-wrap">▼</span>
-      </div>
-      <div id="lista-despesas-wrap" class="section-body">
-        <div id="lista-despesas"></div>
-      </div>
+      <div class="page-head"><h2>Limites de gastos por categoria</h2><span class="total-pill">Gasto no mês<b id="t-orc"></b></span></div>
+      <div id="orc-list"></div>
     </div>
+  </section>
+</main>
 
-    <!-- NOVA DÍVIDA -->
-    <div id="sec-dividas" class="card">
-      <h3>💳 Nova Dívida</h3>
-      <input id="div-desc" placeholder="Ex: Cartão Nubank">
-      <input id="div-valor" type="number" placeholder="Valor total" min="0">
-      <select id="div-moeda">
-        <option value="EUR">Euro (€)</option>
-        <option value="BRL">Real (R$)</option>
-      </select>
-      <button onclick="addDivida()">Salvar Dívida</button>
-    </div>
+<div class="overlay" id="overlay"><div class="modal"><h3 id="m-title"></h3><form id="m-form"></form></div></div>
+<div class="toast" id="toast"></div>
 
-    <!-- LISTA DÍVIDAS -->
-    <div class="card">
-      <div class="section-header" onclick="toggleSection('lista-dividas-wrap')">
-        <h3>📋 Suas Dívidas <span id="count-dividas" class="count-badge"></span></h3>
-        <span class="chevron" id="chevron-lista-dividas-wrap">▼</span>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, setDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCLSxAGB178Pm4EtWHLNXhE_xDj-XAuHFQ",
+  authDomain: "meu-fincaneiro.firebaseapp.com",
+  projectId: "meu-fincaneiro",
+  storageBucket: "meu-fincaneiro.firebasestorage.app",
+  messagingSenderId: "836819309794",
+  appId: "1:836819309794:web:7e0526e138dea6d2cebabb",
+  measurementId: "G-ESG21PJSJ1"
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+const auth = getAuth(fbApp);
+const col = n => collection(db,"usuarios",S.uid,n);
+const dref = (n,id) => doc(db,"usuarios",S.uid,n,id);
+
+/* ---------- CONFIG ---------- */
+const CAT_REC = ["Salário","Trabalho","Freelance","Investimentos","Outros"];
+const CAT_DES = ["Moradia","Alimentação","Transporte","Saúde","Lazer","Educação","Cartão","Outros"];
+const ICON = {Salário:"💼",Trabalho:"💼",Freelance:"🧑‍💻",Investimentos:"📈",Moradia:"🏠",Alimentação:"🛒",Transporte:"🚗",Saúde:"🩺",Lazer:"🎉",Educação:"📚",Cartão:"💳",Outros:"📦"};
+const COLORS = ["#8a05be","#22d3a0","#5b8cff","#fbbf24","#ff5d73","#b44dff","#14b8a6","#f97316"];
+const TITLES = {
+  dashboard:["Dashboard","Visão geral das suas finanças"],
+  receitas:["Receitas","Tudo que entrou no mês"],
+  despesas:["Despesas","Tudo que saiu no mês"],
+  dividas:["Dívidas","Acompanhe e quite suas dívidas"],
+  orcamento:["Orçamento","Defina limites e controle seus gastos"]
+};
+
+/* ---------- ESTADO ---------- */
+const S = { uid:null, taxa:0, receitas:[], despesas:[], dividas:[], orcamentos:[], mes: new Date().toISOString().slice(0,7), page:"dashboard" };
+let chBar=null, chPie=null;
+
+/* ---------- HELPERS ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EUR = v => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"EUR"}).format(v||0);
+const BRL = v => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v||0);
+const brl = v => S.taxa ? BRL(v*S.taxa) : "—";
+const moedaDe = (x,pad="EUR") => x.moeda==="BRL"||x.moeda==="EUR" ? x.moeda : pad;
+const fmtM = (v,m) => m==="BRL" ? BRL(v) : EUR(v);
+const emEUR = (x,v=Number(x.val)||0,pad="EUR") => moedaDe(x,pad)==="BRL" ? (S.taxa ? v/S.taxa : 0) : v;
+const conv = (x,v,pad="EUR") => !S.taxa ? "—" : moedaDe(x,pad)==="BRL" ? EUR(v/S.taxa) : BRL(v*S.taxa);
+const sum = a => a.reduce((t,x)=>t+emEUR(x),0);
+const dataDe = x => x.data || (x.criadoEm ? new Date(x.criadoEm).toISOString().slice(0,10) : "");
+const doMes = (arr,m=S.mes) => arr.filter(x=>dataDe(x).startsWith(m));
+const fmtData = d => d ? d.split("-").reverse().join("/") : "";
+const mesLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); };
+const mesShort = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString("pt-BR",{month:"short"}).replace(".",""); };
+const shiftMes = (m,d) => { const [y,mo]=m.split("-").map(Number); const dt=new Date(y,mo-1+d,1); return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0"); };
+const hoje = () => new Date().toISOString().slice(0,10);
+
+function toast(msg,err=false){
+  const t=$("#toast"); t.textContent=msg; t.className="toast show"+(err?" err":"");
+  clearTimeout(toast.t); toast.t=setTimeout(()=>t.className="toast",2800);
+}
+
+/* ---------- CÂMBIO ---------- */
+async function pegarCambio(){
+  try{
+    const r = await fetch("https://api.exchangerate-api.com/v4/latest/EUR");
+    const d = await r.json();
+    S.taxa = d?.rates?.BRL ?? 0;
+    $("#cambio-side").textContent = S.taxa ? `€1 = R$ ${S.taxa.toFixed(2)}` : "Indisponível";
+  }catch(e){ console.error(e); $("#cambio-side").textContent="Erro no câmbio"; }
+  render();
+}
+
+/* ---------- MODAL GENÉRICO ---------- */
+function openModal({title,fields,submit="Salvar",onSubmit}){
+  $("#m-title").textContent = title;
+  const f = $("#m-form");
+  f.innerHTML = fields.map(x=>{
+    const input = x.type==="select"
+      ? `<select name="${x.name}">${x.options.map(o=>`<option ${o===x.value?"selected":""}>${esc(o)}</option>`).join("")}</select>`
+      : `<input name="${x.name}" type="${x.type||"text"}" ${x.step?`step="${x.step}"`:""} value="${esc(x.value??"")}" placeholder="${esc(x.placeholder||"")}" ${x.required===false?"":"required"}>`;
+    return `<div class="field"><label>${esc(x.label)}</label>${input}</div>`;
+  }).join("") + `<div class="modal-actions"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${esc(submit)}</button></div>`;
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(f));
+    const btn = f.querySelector(".primary"); btn.disabled=true;
+    try{ await onSubmit(data); closeModal(); }
+    catch(err){ console.error(err); toast("Erro ao salvar. Verifique as regras do Firestore.",true); }
+    finally{ btn.disabled=false; }
+  };
+  $("#overlay").classList.add("show");
+  setTimeout(()=>f.querySelector("input,select")?.focus(),50);
+}
+const closeModal = ()=>$("#overlay").classList.remove("show");
+
+/* ---------- AÇÕES ---------- */
+const COL = {receita:"receitas", despesa:"despesas"};
+function formLancamento(tipo,item){
+  const cats = [...(tipo==="receita"?CAT_REC:CAT_DES)];
+  if(item?.categoria && !cats.includes(item.categoria)) cats.unshift(item.categoria);
+  openModal({
+    title:(item?"Editar ":"Nova ")+tipo,
+    fields:[
+      {name:"desc",label:"Descrição",value:item?.desc,placeholder:"Ex: Supermercado"},
+      {name:"val",label:"Valor",type:"number",step:"0.01",value:item?.val},
+      {name:"moeda",label:"Moeda",type:"select",options:["EUR","BRL"],value:moedaDe(item||{})},
+      {name:"categoria",label:"Categoria",type:"select",options:cats,value:item?.categoria||"Outros"},
+      {name:"data",label:"Data",type:"date",value:item?dataDe(item):hoje()}
+    ],
+    onSubmit: async d=>{
+      const val = Number(d.val);
+      if(!d.desc.trim() || !(val>0)) { toast("Preencha corretamente",true); throw new Error("invalid"); }
+      const payload = {desc:d.desc.trim(), val, moeda:d.moeda, categoria:d.categoria, data:d.data};
+      if(item) await updateDoc(dref(COL[tipo],item.id),payload);
+      else await addDoc(col(COL[tipo]),{...payload,criadoEm:Date.now()});
+      toast(item?"Lançamento atualizado":"Lançamento salvo");
+    }
+  });
+}
+function formDivida(item){
+  openModal({
+    title:item?"Editar dívida":"Nova dívida",
+    fields:[
+      {name:"desc",label:"Descrição",value:item?.desc,placeholder:"Ex: Cartão Nubank"},
+      {name:"total",label:"Valor total",type:"number",step:"0.01",value:item?.valorOriginal},
+      {name:"moeda",label:"Moeda",type:"select",options:["BRL","EUR"],value:moedaDe(item||{},"BRL")},
+      {name:"pago",label:"Já pago (na mesma moeda)",type:"number",step:"0.01",value:item?.pago??0,required:false}
+    ],
+    onSubmit: async d=>{
+      const total=Number(d.total), pago=Number(d.pago)||0;
+      if(!d.desc.trim()||!(total>0)||pago<0){ toast("Preencha corretamente",true); throw new Error("invalid"); }
+      const payload={desc:d.desc.trim(),valorOriginal:total,moeda:d.moeda,pago};
+      if(item) await updateDoc(dref("dividas",item.id),payload);
+      else await addDoc(col("dividas"),{...payload,criadoEm:Date.now()});
+      toast("Dívida salva");
+    }
+  });
+}
+function formPagar(item){
+  const falta = item.valorOriginal-(item.pago||0), m = moedaDe(item,"BRL");
+  openModal({
+    title:"Pagar: "+item.desc, submit:"Registrar pagamento",
+    fields:[{name:"v",label:`Valor pago em ${m} (faltam ${fmtM(falta,m)})`,type:"number",step:"0.01",value:falta.toFixed(2)}],
+    onSubmit: async d=>{
+      const v=Number(d.v);
+      if(!(v>0)){ toast("Digite um valor válido",true); throw new Error("invalid"); }
+      await updateDoc(dref("dividas",item.id),{pago:(Number(item.pago)||0)+v});
+      toast("Pagamento registrado");
+    }
+  });
+}
+function formLimite(cat){
+  const atual = S.orcamentos.find(o=>o.id===cat);
+  openModal({
+    title:"Limite mensal: "+cat,
+    fields:[{name:"limite",label:"Limite em €",type:"number",step:"0.01",value:atual?.limite}],
+    onSubmit: async d=>{
+      const limite=Number(d.limite);
+      if(!(limite>0)){ toast("Digite um valor válido",true); throw new Error("invalid"); }
+      await setDoc(dref("orcamentos",cat),{categoria:cat,limite});
+      toast("Limite definido");
+    }
+  });
+}
+function novoRapido(){
+  if(S.page==="receitas") return formLancamento("receita");
+  if(S.page==="dividas") return formDivida();
+  formLancamento("despesa");
+}
+
+document.addEventListener("click", async e=>{
+  const go = e.target.closest("[data-go]");
+  if(go){ S.page=go.dataset.go; render(); window.scrollTo(0,0); return; }
+  const b = e.target.closest("[data-act]");
+  if(!b){ if(e.target.id==="overlay") closeModal(); return; }
+  const {act,id,tipo,cat} = b.dataset;
+  const find = (arr)=>arr.find(x=>x.id===id);
+  try{
+    switch(act){
+      case "mes-prev": S.mes=shiftMes(S.mes,-1); render(); break;
+      case "mes-next": S.mes=shiftMes(S.mes,1); render(); break;
+      case "novo": novoRapido(); break;
+      case "fechar": closeModal(); break;
+      case "sair": await signOut(auth); break;
+      case "add-receita": formLancamento("receita"); break;
+      case "add-despesa": formLancamento("despesa"); break;
+      case "edit": formLancamento(tipo, find(tipo==="receita"?S.receitas:S.despesas)); break;
+      case "del":
+        if(confirm("Excluir este lançamento? Não dá para desfazer.")){ await deleteDoc(dref(COL[tipo],id)); toast("Lançamento excluído"); }
+        break;
+      case "add-divida": formDivida(); break;
+      case "edit-divida": formDivida(find(S.dividas)); break;
+      case "pagar": formPagar(find(S.dividas)); break;
+      case "del-divida":
+        if(confirm("Excluir esta dívida?")){ await deleteDoc(dref("dividas",id)); toast("Dívida excluída"); }
+        break;
+      case "limite": formLimite(cat); break;
+      case "del-limite": await deleteDoc(dref("orcamentos",cat)); toast("Limite removido"); break;
+    }
+  }catch(err){ console.error(err); toast("Algo deu errado",true); }
+});
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+
+/* ---------- RENDER ---------- */
+function render(){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("show",p.id==="sec-"+S.page));
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===S.page));
+  $("#page-title").textContent=TITLES[S.page][0];
+  $("#page-sub").textContent=TITLES[S.page][1];
+  $("#mes-label").textContent=mesLabel(S.mes);
+  renderKPIs(); renderCharts(); renderRecent(); renderTabela("receita"); renderTabela("despesa");
+  renderDividas(); renderOrcamento();
+}
+
+function renderKPIs(){
+  const r=sum(doMes(S.receitas)), d=sum(doMes(S.despesas)), s=r-d;
+  const aberto = S.dividas.reduce((t,x)=>t+emEUR(x,Math.max(0,(Number(x.valorOriginal)||0)-(Number(x.pago)||0)),"BRL"),0);
+  $("#k-rec").textContent=EUR(r); $("#k-rec-brl").textContent="≈ "+brl(r);
+  $("#k-des").textContent=EUR(d); $("#k-des-brl").textContent="≈ "+brl(d);
+  $("#k-sal").textContent=EUR(s); $("#k-sal-brl").textContent="≈ "+brl(s);
+  $("#k-div").textContent=EUR(aberto); $("#k-div-brl").textContent="≈ "+brl(aberto);
+}
+
+function renderCharts(){
+  if(typeof Chart==="undefined") return;
+  Chart.defaults.color="#8b8aa3"; Chart.defaults.font.family="Inter,system-ui,sans-serif";
+  const meses=[...Array(6)].map((_,i)=>shiftMes(S.mes,i-5));
+  const rec=meses.map(m=>sum(doMes(S.receitas,m))), des=meses.map(m=>sum(doMes(S.despesas,m)));
+  chBar?.destroy();
+  chBar=new Chart($("#ch-bar"),{type:"bar",
+    data:{labels:meses.map(mesShort),datasets:[
+      {label:"Receitas",data:rec,backgroundColor:"#22d3a0",borderRadius:6},
+      {label:"Despesas",data:des,backgroundColor:"#8a05be",borderRadius:6}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:"#262638"},beginAtZero:true}}}});
+  const porCat={}; doMes(S.despesas).forEach(x=>{const c=x.categoria||"Outros"; porCat[c]=(porCat[c]||0)+emEUR(x);});
+  const labels=Object.keys(porCat);
+  $("#pie-empty").style.display=labels.length?"none":"block";
+  $("#ch-pie").style.display=labels.length?"block":"none";
+  chPie?.destroy(); chPie=null;
+  if(labels.length) chPie=new Chart($("#ch-pie"),{type:"doughnut",
+    data:{labels,datasets:[{data:labels.map(l=>porCat[l]),backgroundColor:COLORS,borderColor:"#13131f",borderWidth:3}]},
+    options:{maintainAspectRatio:false,cutout:"68%",plugins:{legend:{position:"bottom"}}}});
+}
+
+function renderRecent(){
+  const all=[...doMes(S.receitas).map(x=>({...x,t:"in"})),...doMes(S.despesas).map(x=>({...x,t:"out"}))]
+    .sort((a,b)=>dataDe(b).localeCompare(dataDe(a))||(b.criadoEm||0)-(a.criadoEm||0)).slice(0,6);
+  $("#recent").innerHTML = all.length ? all.map(x=>`
+    <div class="row-item">
+      <div class="avatar ${x.t}">${ICON[x.categoria]||"📦"}</div>
+      <div class="info"><b>${esc(x.desc||"Sem descrição")}</b><small>${esc(x.categoria||"Outros")} · ${fmtData(dataDe(x))}</small></div>
+      <div class="amt ${x.t}">${x.t==="in"?"+":"−"} ${fmtM(Number(x.val)||0,moedaDe(x))}</div>
+    </div>`).join("") : `<div class="empty">Nenhum lançamento neste mês</div>`;
+}
+
+function renderTabela(tipo){
+  const arr=doMes(tipo==="receita"?S.receitas:S.despesas).sort((a,b)=>dataDe(b).localeCompare(dataDe(a)));
+  const tb=$(tipo==="receita"?"#tb-receitas":"#tb-despesas");
+  $(tipo==="receita"?"#t-rec":"#t-des").textContent=EUR(sum(arr));
+  tb.innerHTML = arr.length ? arr.map(x=>`
+    <tr>
+      <td>${fmtData(dataDe(x))}</td>
+      <td><b>${esc(x.desc||"Sem descrição")}</b></td>
+      <td><span class="tag">${ICON[x.categoria]||"📦"} ${esc(x.categoria||"Outros")}</span></td>
+      <td class="amt ${tipo==="receita"?"in":"out"}">${fmtM(Number(x.val)||0,moedaDe(x))}</td>
+      <td style="color:var(--muted)">${conv(x,Number(x.val)||0)}</td>
+      <td><div class="actions">
+        <button class="btn sm" data-act="edit" data-tipo="${tipo}" data-id="${x.id}">Editar</button>
+        <button class="btn sm danger" data-act="del" data-tipo="${tipo}" data-id="${x.id}">Excluir</button>
+      </div></td>
+    </tr>`).join("") : `<tr><td colspan="6"><div class="empty">Nenhum registro neste mês. Clique em “+ Novo” para adicionar.</div></td></tr>`;
+}
+
+function renderDividas(){
+  $("#lista-dividas").innerHTML = S.dividas.length ? S.dividas.map(d=>{
+    const total=Number(d.valorOriginal)||0, pago=Number(d.pago)||0, falta=Math.max(0,total-pago), m=moedaDe(d,"BRL");
+    const p=total>0?Math.min(100,pago/total*100):0, quitada=falta<=0;
+    return `<div class="card debt">
+      <h4>${esc(d.desc||"Sem descrição")} ${quitada?'<span class="badge">Quitada ✓</span>':""}</h4>
+      <div class="bar ${quitada?"ok":""}"><div style="width:${p}%"></div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">${p.toFixed(1)}% pago</div>
+      <div class="nums">
+        <div>Total<b>${fmtM(total,m)}</b></div><div>Pago<b>${fmtM(pago,m)}</b></div>
+        <div>Falta<b>${fmtM(falta,m)}</b></div><div>Falta em ${m==="BRL"?"€":"R$"}<b>${conv(d,falta,"BRL")}</b></div>
       </div>
-      <div id="lista-dividas-wrap" class="section-body">
-        <div id="lista-dividas"></div>
-      </div>
-    </div>
+      <div class="actions" style="justify-content:flex-start">
+        ${quitada?"":`<button class="btn sm primary" data-act="pagar" data-id="${d.id}">Pagar</button>`}
+        <button class="btn sm" data-act="edit-divida" data-id="${d.id}">Editar</button>
+        <button class="btn sm danger" data-act="del-divida" data-id="${d.id}">Excluir</button>
+      </div></div>`;
+  }).join("") : `<div class="card empty" style="grid-column:1/-1">Nenhuma dívida cadastrada 🎉</div>`;
+}
 
-    <!-- HISTÓRICO -->
-    <div id="sec-historico" class="card">
-      <div class="section-header" onclick="toggleSection('historico-wrap')">
-        <h3>📜 Histórico de alterações</h3>
-        <span class="chevron collapsed" id="chevron-historico-wrap">▶</span>
-      </div>
-      <div id="historico-wrap" class="section-body collapsed">
-        <div id="lista-historico">
-          <p style="color:#94a3b8">Nenhuma alteração ainda</p>
-        </div>
-      </div>
-    </div>
+function budRow(cat,gasto,lim,full){
+  const p=lim?gasto/lim*100:0, cls=p>=100?"bad":p>=80?"warn":"ok";
+  return `<div class="bud">
+    <div class="bud-top"><span>${ICON[cat]||"📦"} <b>${esc(cat)}</b></span>
+      <span>${EUR(gasto)} <small>${lim?`de ${EUR(lim)} · ${p.toFixed(0)}%`:"sem limite"}</small></span></div>
+    ${lim?`<div class="bar ${cls}"><div style="width:${Math.min(100,p)}%"></div></div>`:""}
+    ${full?`<div class="actions" style="justify-content:flex-start;margin-top:10px">
+      <button class="btn sm" data-act="limite" data-cat="${cat}">${lim?"Alterar limite":"Definir limite"}</button>
+      ${lim?`<button class="btn sm danger" data-act="del-limite" data-cat="${cat}">Remover</button>`:""}</div>`:""}
+  </div>`;
+}
+function renderOrcamento(){
+  const gastos={}; doMes(S.despesas).forEach(x=>{const c=x.categoria||"Outros"; gastos[c]=(gastos[c]||0)+emEUR(x);});
+  const lim=c=>Number(S.orcamentos.find(o=>o.id===c)?.limite)||0;
+  $("#t-orc").textContent=EUR(sum(doMes(S.despesas)));
+  $("#orc-list").innerHTML=CAT_DES.map(c=>budRow(c,gastos[c]||0,lim(c),true)).join("");
+  const comLimite=CAT_DES.filter(c=>lim(c)).sort((a,b)=>(gastos[b]||0)/lim(b)-(gastos[a]||0)/lim(a)).slice(0,4);
+  $("#dash-bud").innerHTML=comLimite.length?comLimite.map(c=>budRow(c,gastos[c]||0,lim(c),false)).join("")
+    :`<div class="empty">Nenhum limite definido ainda.<br>Vá em Orçamento para criar.</div>`;
+}
 
-  </div>
-</div><!-- fim #app -->
+/* ---------- FIRESTORE (tempo real) ---------- */
+const erroSnap = e=>{ console.error(e); toast("Sem acesso ao banco. Verifique as regras do Firestore.",true); };
+const unsubs = [];
+const ouvir = (nome,chave)=>unsubs.push(onSnapshot(col(nome),snap=>{
+  S[chave]=snap.docs.map(d=>({id:d.id,...d.data()})); render();
+},erroSnap));
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script type="module" src="auth.js"></script>
-<script type="module" src="app.js"></script>
+function mostrarUsuario(u){
+  $("#user-box").innerHTML = `${u.photoURL?`<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">`:""}
+    <div class="u"><b>${esc(u.displayName||u.email)}</b><button data-act="sair">Sair</button></div>`;
+}
+onAuthStateChanged(auth,user=>{
+  unsubs.splice(0).forEach(u=>u());
+  S.receitas=[]; S.despesas=[]; S.dividas=[]; S.orcamentos=[];
+  document.body.classList.toggle("logged",!!user);
+  if(user){
+    S.uid=user.uid; mostrarUsuario(user);
+    ouvir("receitas","receitas"); ouvir("despesas","despesas"); ouvir("dividas","dividas"); ouvir("orcamentos","orcamentos");
+  }else{ S.uid=null; $("#user-box").innerHTML=""; }
+  render();
+});
 
+const MSG_LOGIN = {
+  "auth/unauthorized-domain":"Este site ainda não está autorizado. No Firebase: Authentication → Configurações → Domínios autorizados → adicione mazettibru04-ai.github.io",
+  "auth/operation-not-allowed":"Login com Google não está ativado. No Firebase: Authentication → Método de login → Google → Ativar",
+  "auth/popup-closed-by-user":"Login cancelado. Tente de novo.",
+  "auth/cancelled-popup-request":"Login cancelado. Tente de novo."
+};
+$("#btn-google").addEventListener("click",async()=>{
+  $("#login-err").textContent="";
+  const prov=new GoogleAuthProvider();
+  try{ await signInWithPopup(auth,prov); }
+  catch(e){
+    console.error(e);
+    if(e.code==="auth/popup-blocked"){ try{ await signInWithRedirect(auth,prov); return; }catch(e2){ e=e2; } }
+    $("#login-err").textContent = MSG_LOGIN[e.code] || ("Erro ao entrar: "+(e.code||e.message));
+  }
+});
+
+render();
+pegarCambio();
+</script>
 </body>
 </html>
