@@ -128,8 +128,14 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
 .login-box .big{width:68px;height:68px;border-radius:20px;margin:0 auto 18px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:32px;box-shadow:0 0 30px #8a05be88}
 .login-box h1{font-size:24px;margin-bottom:6px}
 .login-box p{color:var(--muted);font-size:14px;margin-bottom:26px}
-.login-box .btn{width:100%;padding:14px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:none}
-.login-box .btn:hover{filter:brightness(.93)}
+#btn-google{width:100%;padding:14px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:none}
+#btn-google:hover{filter:brightness(.93)}
+.login-box input{width:100%;padding:13px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin-bottom:8px;outline:none}
+.login-box input:focus{border-color:var(--brand2)}
+.login-box .sep{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--muted);font-size:12px}
+.login-box .sep:before,.login-box .sep:after{content:"";flex:1;height:1px;background:var(--line)}
+.login-box .link{background:none;color:var(--muted);margin-top:12px;font-size:13px;text-decoration:underline}
+.login-box .link:hover{color:var(--text)}
 #login-err{display:block;margin-top:16px;color:var(--red);font-size:13px;line-height:1.4}
 .user{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--panel2);margin-bottom:10px}
 .user img{width:34px;height:34px;border-radius:50%}
@@ -157,8 +163,15 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
 
 <div class="login"><div class="login-box">
   <div class="big">💰</div><h1>Meu Financeiro</h1>
-  <p>Entre com sua conta Google para acessar suas finanças</p>
+  <p>Entre para acessar suas finanças</p>
   <button class="btn" id="btn-google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Entrar com Google</button>
+  <div class="sep">ou</div>
+  <form id="login-form">
+    <input type="email" id="lg-email" placeholder="E-mail" autocomplete="username" required>
+    <input type="password" id="lg-senha" placeholder="Senha" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" style="width:100%;padding:14px;margin-top:4px">Entrar com e-mail</button>
+    <button class="link" type="button" id="btn-registrar">Criar conta nova</button>
+  </form>
   <small id="login-err"></small>
 </div></div>
 
@@ -247,7 +260,7 @@ body:not(.logged) .sidebar,body:not(.logged) .main{display:none}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, setDoc }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut }
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -293,7 +306,7 @@ const fmtM = (v,m) => m==="BRL" ? BRL(v) : EUR(v);
 const emEUR = (x,v=Number(x.val)||0,pad="EUR") => moedaDe(x,pad)==="BRL" ? (S.taxa ? v/S.taxa : 0) : v;
 const conv = (x,v,pad="EUR") => !S.taxa ? "—" : moedaDe(x,pad)==="BRL" ? EUR(v/S.taxa) : BRL(v*S.taxa);
 const sum = a => a.reduce((t,x)=>t+emEUR(x),0);
-const dataDe = x => x.data || (x.criadoEm ? new Date(x.criadoEm).toISOString().slice(0,10) : "");
+const dataDe = x => x.data || x.date || (x.criadoEm ? new Date(x.criadoEm).toISOString().slice(0,10) : "");
 const doMes = (arr,m=S.mes) => arr.filter(x=>dataDe(x).startsWith(m));
 const fmtData = d => d ? d.split("-").reverse().join("/") : "";
 const mesLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}); };
@@ -586,7 +599,14 @@ const MSG_LOGIN = {
   "auth/unauthorized-domain":"Este site ainda não está autorizado. No Firebase: Authentication → Configurações → Domínios autorizados → adicione mazettibru04-ai.github.io",
   "auth/operation-not-allowed":"Login com Google não está ativado. No Firebase: Authentication → Método de login → Google → Ativar",
   "auth/popup-closed-by-user":"Login cancelado. Tente de novo.",
-  "auth/cancelled-popup-request":"Login cancelado. Tente de novo."
+  "auth/cancelled-popup-request":"Login cancelado. Tente de novo.",
+  "auth/invalid-credential":"E-mail ou senha incorretos.",
+  "auth/invalid-email":"E-mail inválido.",
+  "auth/user-not-found":"Conta não encontrada.",
+  "auth/wrong-password":"E-mail ou senha incorretos.",
+  "auth/email-already-in-use":"Este e-mail já tem conta. Use Entrar.",
+  "auth/weak-password":"Senha fraca: use pelo menos 6 caracteres.",
+  "auth/too-many-requests":"Muitas tentativas. Aguarde um pouco e tente de novo."
 };
 $("#btn-google").addEventListener("click",async()=>{
   $("#login-err").textContent="";
@@ -597,6 +617,18 @@ $("#btn-google").addEventListener("click",async()=>{
     if(e.code==="auth/popup-blocked"){ try{ await signInWithRedirect(auth,prov); return; }catch(e2){ e=e2; } }
     $("#login-err").textContent = MSG_LOGIN[e.code] || ("Erro ao entrar: "+(e.code||e.message));
   }
+});
+
+const erroLogin = e => { console.error(e); $("#login-err").textContent = MSG_LOGIN[e.code] || ("Erro: "+(e.code||e.message)); };
+$("#login-form").addEventListener("submit",async e=>{
+  e.preventDefault(); $("#login-err").textContent="";
+  try{ await signInWithEmailAndPassword(auth,$("#lg-email").value.trim(),$("#lg-senha").value); }catch(err){ erroLogin(err); }
+});
+$("#btn-registrar").addEventListener("click",async()=>{
+  $("#login-err").textContent="";
+  const em=$("#lg-email").value.trim(), se=$("#lg-senha").value;
+  if(!em||!se){ $("#login-err").textContent="Preencha e-mail e senha para criar a conta."; return; }
+  try{ await createUserWithEmailAndPassword(auth,em,se); }catch(err){ erroLogin(err); }
 });
 
 render();
